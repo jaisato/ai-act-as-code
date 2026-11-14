@@ -28,3 +28,5 @@ jobs:
           git diff --exit-code -- contracts
       - name: Real PostgreSQL, migrations, auth and lease recovery
         run: make test
+      - name: Frozen classifier synthetic holdout
+        run: make eval

@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -20,6 +20,32 @@ class Settings(BaseSettings):
     worker_poll_seconds: float = Field(default=1, ge=0.1, le=30)
     job_lease_seconds: int = Field(default=30, ge=1, le=300)
     job_max_attempts: int = Field(default=3, ge=1, le=10)
+    llm_base_url: str | None = None
+    llm_api_key_file: Path | None = None
+    llm_alias: str = "p5-extract"
+    llm_expected_backend: str | None = None
+    llm_expected_model: str | None = None
+    llm_weights_digest: str | None = None
+    llm_metadata_url: str | None = None
+    llm_timeout_seconds: int = Field(default=90, ge=1, le=180)
+
+    @field_validator("llm_base_url", "llm_metadata_url")
+    @classmethod
+    def http_origin(cls, value: str | None) -> str | None:
+        from urllib.parse import urlsplit
+
+        if value is not None:
+            parsed = urlsplit(value)
+            if (
+                parsed.scheme not in {"http", "https"}
+                or not parsed.hostname
+                or parsed.username
+                or parsed.password
+                or parsed.query
+                or parsed.fragment
+            ):
+                raise ValueError("an HTTP(S) endpoint without URL credentials is required")
+        return value
 
     def database_url(self) -> URL:
         password = self.db_password_file.read_text().strip()

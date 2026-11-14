@@ -14,6 +14,7 @@ from sqlalchemy import (
     UniqueConstraint,
     create_engine,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.engine import Engine
@@ -21,7 +22,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from ai_act.settings import Settings
 
-SCHEMA_REVISION = "0001_foundation"
+SCHEMA_REVISION = "0002_assessments"
 
 
 class Base(DeclarativeBase):
@@ -48,7 +49,7 @@ class Job(Base):
     __tablename__ = "jobs"
     __table_args__ = (
         UniqueConstraint("created_by", "request_key", name="uq_job_request"),
-        CheckConstraint("kind = 'system_snapshot'", name="ck_job_kind"),
+        CheckConstraint("kind IN ('system_snapshot','cv_assessment')", name="ck_job_kind"),
         CheckConstraint(
             "status IN ('queued','running','succeeded','failed')", name="ck_job_status"
         ),
@@ -68,6 +69,7 @@ class Job(Base):
     request_key: Mapped[str] = mapped_column(String(128))
     request_digest: Mapped[str] = mapped_column(String(64))
     attempts: Mapped[int] = mapped_column(Integer, default=0)
+    input_payload: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     available_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

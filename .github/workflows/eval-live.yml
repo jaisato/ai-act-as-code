@@ -1,0 +1,51 @@
+name: Manual real InferaGate pilot
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-pilot:
+    if: github.ref == 'refs/heads/main'
+    environment: live-evaluations
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      AAC_LLM_BASE_URL: ${{ vars.AAC_LLM_BASE_URL }}
+      AAC_LLM_EXPECTED_BACKEND: ${{ vars.AAC_LLM_EXPECTED_BACKEND }}
+      AAC_LLM_EXPECTED_MODEL: ${{ vars.AAC_LLM_EXPECTED_MODEL }}
+      AAC_LLM_ALIAS: p5-extract
+      AAC_LLM_API_KEY_FILE: /run/secrets/inferagate_api_key
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Require an explicitly configured budgeted gateway key
+        env:
+          GATEWAY_KEY: ${{ secrets.INFERAGATE_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          required = ['AAC_LLM_BASE_URL', 'AAC_LLM_EXPECTED_BACKEND', 'AAC_LLM_EXPECTED_MODEL', 'GATEWAY_KEY']
+          if any(not os.environ.get(name) for name in required):
+              raise SystemExit('Configure the live-evaluations environment and its budgeted InferaGate key first')
+          folder = Path(os.environ['RUNNER_TEMP']) / 'aac-eval-secrets'
+          folder.mkdir(mode=0o700)
+          p = folder / 'gateway-key'
+          p.write_text(os.environ['GATEWAY_KEY'])
+          p.chmod(0o444)
+          PY
+      - name: Build the runtime image
+        run: docker build --target runtime -t aac-live-eval .
+      - name: Bounded 24-case real pilot
+        run: |
+          docker run --rm --read-only --tmpfs /tmp:rw,noexec,nosuid,size=32m \
+            -e AAC_LLM_BASE_URL -e AAC_LLM_EXPECTED_BACKEND -e AAC_LLM_EXPECTED_MODEL \
+            -e AAC_LLM_ALIAS -e AAC_LLM_API_KEY_FILE \
+            --mount "type=bind,source=$RUNNER_TEMP/aac-eval-secrets/gateway-key,target=/run/secrets/inferagate_api_key,readonly" \
+            aac-live-eval aac eval-live --split test --limit 24 > live-pilot.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: real-inferagate-pilot
+          path: live-pilot.json
+          if-no-files-found: ignore
+          retention-days: 7

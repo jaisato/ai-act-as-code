@@ -1,8 +1,10 @@
 import logging
 import signal
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from threading import Event
+from threading import Event, Thread
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -11,7 +13,9 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
+from ai_act.assessment import assess
 from ai_act.db import Job, System, WorkerHeartbeat, engine_for
+from ai_act.extraction import ExtractionError
 from ai_act.service import event
 from ai_act.settings import Settings
 
@@ -24,6 +28,11 @@ class Lease:
     system_id: UUID
     token: UUID
     attempt: int
+    kind: str = "system_snapshot"
+
+
+def job_event(lease: Lease, suffix: str) -> str:
+    return ("snapshot" if lease.kind == "system_snapshot" else "assessment") + "_" + suffix
 
 
 def now_in(session: Session) -> datetime:
@@ -65,12 +74,13 @@ def claim_job(engine: Engine, settings: Settings) -> Lease | None:
         if job.attempts >= settings.job_max_attempts:
             job.status, job.error_code = "failed", "lease_attempts_exhausted"
             job.lease_token, job.lease_until = None, None
-            event(session, job.system_id, "snapshot_failed", "worker", {"job_id": str(job.id)})
+            prefix = "snapshot" if job.kind == "system_snapshot" else "assessment"
+            event(session, job.system_id, prefix + "_failed", "worker", {"job_id": str(job.id)})
             return None
         job.status, job.lease_token = "running", uuid4()
         job.lease_until = now + timedelta(seconds=settings.job_lease_seconds)
         job.attempts += 1
-        return Lease(job.id, job.system_id, job.lease_token, job.attempts)
+        return Lease(job.id, job.system_id, job.lease_token, job.attempts, job.kind)
 
 
 def owned(lease: Lease) -> Any:
@@ -110,20 +120,30 @@ def complete_job(engine: Engine, lease: Lease, result: dict[str, Any]) -> bool:
         if done is None:
             return False
         event(
-            session, lease.system_id, "snapshot_completed", "worker", {"job_id": str(lease.job_id)}
+            session,
+            lease.system_id,
+            job_event(lease, "completed"),
+            "worker",
+            {"job_id": str(lease.job_id)},
         )
         return True
 
 
-def fail_job(engine: Engine, lease: Lease, settings: Settings) -> bool:
+def fail_job(
+    engine: Engine,
+    lease: Lease,
+    settings: Settings,
+    code: str = "job_execution_failed",
+    retryable: bool = True,
+) -> bool:
     with Session(engine) as session, session.begin():
-        final = lease.attempt >= settings.job_max_attempts
+        final = not retryable or lease.attempt >= settings.job_max_attempts
         changed = session.scalar(
             update(Job)
             .where(owned(lease))
             .values(
                 status="failed" if final else "queued",
-                error_code="job_execution_failed",
+                error_code=code,
                 lease_token=None,
                 lease_until=None,
                 available_at=func.clock_timestamp() + timedelta(seconds=min(2**lease.attempt, 60)),
@@ -132,27 +152,63 @@ def fail_job(engine: Engine, lease: Lease, settings: Settings) -> bool:
         )
         if changed is not None and final:
             event(
-                session, lease.system_id, "snapshot_failed", "worker", {"job_id": str(lease.job_id)}
+                session,
+                lease.system_id,
+                job_event(lease, "failed"),
+                "worker",
+                {"job_id": str(lease.job_id)},
             )
         return changed is not None
 
 
-def process_once(engine: Engine, settings: Settings) -> bool:
+@contextmanager
+def keep_lease(
+    engine: Engine, lease: Lease, settings: Settings, worker_id: UUID | None
+) -> Iterator[None]:
+    stopped = Event()
+
+    def renew() -> None:
+        while not stopped.wait(min(5, settings.job_lease_seconds / 3)):
+            try:
+                if not renew_lease(engine, lease, settings.job_lease_seconds):
+                    return
+                if worker_id is not None:
+                    heartbeat(engine, worker_id)
+            except Exception as exc:
+                logger.error("lease_renewal_failed type=%s", type(exc).__name__)
+                return
+
+    thread = Thread(target=renew, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stopped.set()
+        thread.join(timeout=6)
+
+
+def process_once(engine: Engine, settings: Settings, worker_id: UUID | None = None) -> bool:
     lease = claim_job(engine, settings)
     if lease is None:
         return False
     try:
-        with Session(engine) as session:
-            system = session.get(System, lease.system_id)
-            if system is None:
-                raise ValueError("system_not_found")
-            result = {
-                "system_id": str(system.id),
-                "descriptor": system.descriptor,
-                "purpose": "registry_snapshot",
-                "compliance_evaluated": False,
-            }
-        complete_job(engine, lease, result)
+        with keep_lease(engine, lease, settings, worker_id):
+            with Session(engine) as session:
+                job = session.get(Job, lease.job_id)
+                system = session.get(System, lease.system_id)
+                if system is None or job is None:
+                    raise ValueError("system_not_found")
+                payload = job.input_payload
+                snapshot = {
+                    "system_id": str(system.id),
+                    "descriptor": system.descriptor,
+                    "purpose": "registry_snapshot",
+                    "compliance_evaluated": False,
+                }
+            result = assess(payload, settings) if lease.kind == "cv_assessment" else snapshot
+            complete_job(engine, lease, result)
+    except ExtractionError as exc:
+        fail_job(engine, lease, settings, code=exc.code, retryable=exc.retryable)
     except Exception as exc:
         logger.error("job_failed type=%s", type(exc).__name__)
         fail_job(engine, lease, settings)
@@ -171,7 +227,7 @@ def main() -> None:
         while not stopped.is_set():
             try:
                 heartbeat(engine, worker_id)
-                worked = process_once(engine, settings)
+                worked = process_once(engine, settings, worker_id)
             except Exception as exc:
                 logger.error("worker_unavailable type=%s", type(exc).__name__)
                 worked = False

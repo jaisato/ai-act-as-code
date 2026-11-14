@@ -30,7 +30,7 @@ snapshot job. A snapshot is registry data, not a model assessment or dossier.
 ## Current API
 
 Bearer credentials identify an operator, reviewer or auditor. All authenticated
-roles can read; only operators can register systems or request snapshots. Writes
+roles can read; only operators can register systems or request jobs. Writes
 require `Idempotency-Key`; matching retries return the same resource, changed
 payloads return 409. No public write endpoint or model invocation exists.
 
@@ -52,7 +52,7 @@ events. Hash chains, signatures and external archival are **pending phase 3**.
 
 Python 3.12 and uv 0.13.7. Native Docker Engine and Docker Compose on WSL/Linux
 are the environment for both local runtime and production. Subsequent phases add
-the CV system, human review and release controls.
+verifiable audit, human review and release controls.
 
 ```bash
 uv sync --frozen
@@ -69,8 +69,77 @@ removes only that project's volumes. It also verifies restart recovery. It never
 uses the development database. GitHub Actions runs formatting/types/unit tests,
 schema drift checks and the same Docker tests without repository secrets.
 
-`make eval` deliberately exits nonzero until model evaluations are implemented;
-foundation tests are not substitutes for quality/fairness results.
+`make eval` runs the frozen logistic-regression classifier on reserved synthetic
+reference features in the native Docker trainer. It fails below macro-F1 0.85.
+This does not measure LLM extraction or fairness. `make train` explicitly replaces
+the numeric model artifact using train/validation only; it never consults holdout.
+
+## Synthetic assessments (phase 2)
+
+The reproducible generator produces 6,000 ES/CA/EN CV variants from 2,000 base
+identities. A base identity and all its translations share one partition. Gender
+and age-band metadata are evaluation-only and excluded from CV text, model
+features and the case API. The published dataset and model digests bind each job
+to its versions; stale work fails instead of silently using a different model.
+
+New authenticated routes:
+
+| Route | Purpose |
+|---|---|
+| `GET /v1/dataset`, `/v1/model` | Dataset and frozen numeric model metadata |
+| `GET /v1/cases`, `/v1/cases/{case_id}` | Generated CVs, without protected attributes or labels |
+| `POST /v1/systems/{id}/assessments` | Queue `{case_id, source}`; sources `synthetic_reference` / `inferagate_live` |
+| `GET /v1/jobs/{id}` | Persisted extraction, citations, score and log-odds explanation |
+| `GET /v1/evaluations/reference` | Measured classifier baseline, distinct from LLM extraction |
+
+Only generated case IDs are accepted; arbitrary text/file uploads are rejected.
+Both modes require human review. Reference mode is labelled and calls no LLM.
+Unknown experience or missing skills produce an abstention, not imputed zeroes.
+
+```bash
+python3 scripts/assessment_smoke.py            # real API/worker, reference extraction
+make eval                                     # genuine classifier holdout measurement
+make up-inference                             # optional isolated local InferaGate + Ollama
+python3 scripts/assessment_smoke.py --live     # real API/worker/InferaGate/model path
+make eval-live                                # explicitly invokes a 24-case real-LLM pilot
+python3 scripts/assessment_smoke.py --live --output .local/assessment.json
+uv run --frozen aac replay --input .local/assessment.json
+```
+
+`up-inference` snapshots InferaGate commit `ac0b3cc6b8fcee3c668e9cfe96699dd1f80e76a6`
+from the existing local repo and installs a hashed dependency lock. It mounts an
+existing Qwen3:4B model cache **read-only**, with new gateway state and identity.
+No paid provider keys are loaded. NVIDIA container support is required; this
+optional overlay was verified with Docker Compose 5.7.1. Override
+`--gateway-source`, `--model-volume`, `--model` in `scripts/prepare_inference.py`
+for another machine, then use the explicit three Compose files shown in Makefile.
+SQLite is confined to this optional local gateway fixture; the core always uses
+real PostgreSQL. No other portfolio stack is started or modified.
+
+The dedicated gateway alias has no fallback and both caches are disabled. Client
+validation additionally rejects cache hits, unexpected backend/model/weights,
+truncated responses and unsupported citations. JSON Schema is sent through
+`response_format`, with bounded output and reasoning disabled. Replaying a score
+uses the retained extraction and numeric artifact, without regenerating the LLM output.
+
+`eval-live.yml` is manual, restricted to main, and references the `live-evaluations`
+environment. It requires an explicitly configured budgeted gateway key plus
+endpoint/backend/model variables; it never runs on PRs. Configure environment
+branch restrictions/reviewers before enabling remote use. Local GPU pilots are
+separate from default CI. See `docs/model-card.md` for evaluation limits and failures.
+
+Measured reference classifier macro-F1: **1.0**, on 417 reserved synthetic base
+identities (1,251 language variants), using oracle features. The first 24-case
+real-LLM reserved pilot failed: 22/24 completed, extraction F1 **0.94898**. A prompt
+correction passed validation and regression on the same 24 test cases (F1 **1.0**,
+full coverage). This is regression evidence, not a fresh unseen acceptance result.
+See [phase-2 verification](docs/validation-phase2.md) and the original JSON reports.
+
+To stop the inference installation while preserving data/model cache:
+
+```bash
+docker compose --env-file .local/inference/runtime.env -f compose.yaml -f compose.override.yaml -f compose.inference.yaml down
+```
 
 ## Production boundary
 

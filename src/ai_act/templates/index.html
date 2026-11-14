@@ -11,11 +11,13 @@ h1{font-size:2.8rem;line-height:1.1} .tag{font-size:14px;color:#42536e} section{
 <p class="tag">AI &amp; DATA PLATFORM ENGINEERING</p>
 <h1>AI Act as Code</h1>
 <p>Controles técnicos con evidencias verificables y supervisión humana.</p>
-<section><h2>Estado de la entrega</h2>
-<p>Base del proyecto: registro de sistemas, permisos por rol y trabajos persistentes.</p>
-<p>El clasificador de CV sintéticos, las evaluaciones de sesgo y el dossier se incorporarán en las siguientes fases. Aún no hay resultados de cumplimiento.</p></section>
-<section lang="en"><h2>Technical controls, verifiable evidence</h2>
-<p>This foundation registers systems and runs durable background snapshots. Model evaluations, verifiable audit packages and the technical dossier are planned next.</p>
-<p>Synthetic data only. This project does not issue legal compliance certificates.</p></section>
+<section><h2>Recomendaciones explicables</h2>
+<p>{{ dataset.records }} CV sintéticos en español, catalán e inglés, a partir de {{ dataset.base_cases }} casos base. Cada recomendación conserva sus variables, citas, versión del modelo y revisión humana pendiente.</p>
+<p>La API privada permite comparar la extracción de referencia con la extracción mediante InferaGate. Los datos de personas reales quedan fuera de esta demostración.</p></section>
+<section><h2>Evaluación del clasificador</h2>
+<p><strong>Macro-F1 {{ '%.2f'|format(report.macro_f1) }}</strong> sobre {{ report.holdout_records }} variantes reservadas ({{ report.holdout_base_cases }} casos independientes).</p>
+<p>Medición con variables sintéticas de referencia y una rúbrica conocida. La calidad de extracción del LLM se mide por separado. Las pruebas de sesgo, robustez y el dossier pertenecen a las siguientes fases.</p></section>
+<section lang="en"><h2>Human oversight by design</h2>
+<p>Synthetic CVs, grounded extraction and numeric explanations. Every recommendation requires human review. This project does not issue legal compliance certificates.</p></section>
 </main>
 </html>

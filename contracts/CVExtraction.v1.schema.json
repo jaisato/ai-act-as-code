@@ -1,0 +1,101 @@
+{
+  "$defs": {
+    "ExperienceMention": {
+      "additionalProperties": false,
+      "properties": {
+        "quote": {
+          "maxLength": 180,
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "value": {
+          "maximum": 40,
+          "minimum": 0,
+          "title": "Value",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "value",
+        "quote"
+      ],
+      "title": "ExperienceMention",
+      "type": "object"
+    },
+    "SkillMention": {
+      "additionalProperties": false,
+      "properties": {
+        "quote": {
+          "maxLength": 180,
+          "minLength": 1,
+          "title": "Quote",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "skill": {
+          "enum": [
+            "python",
+            "sql",
+            "java",
+            "git",
+            "docker",
+            "airflow"
+          ],
+          "title": "Skill",
+          "type": "string"
+        }
+      },
+      "required": [
+        "skill",
+        "quote"
+      ],
+      "title": "SkillMention",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "skills": {
+      "items": {
+        "$ref": "#/$defs/SkillMention"
+      },
+      "maxItems": 6,
+      "title": "Skills",
+      "type": "array"
+    },
+    "years": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ExperienceMention"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "skills",
+    "years"
+  ],
+  "title": "CVExtraction",
+  "type": "object"
+}

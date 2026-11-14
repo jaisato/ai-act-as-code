@@ -1,0 +1,71 @@
+{
+  "history_authenticated": false,
+  "limitations": [
+    "Checksums document these files; signed custody is not implemented until phase 3.",
+    "Original failed JSON reports are retained byte-for-byte.",
+    "No fresh unseen acceptance is claimed after correcting the prompt using test findings."
+  ],
+  "reports": [
+    {
+      "path": "development-selector-bug.json",
+      "role": "development_with_known_selector_bug",
+      "sha256": "a4d9f077121c51a8d3202c8d90292a1ccc5f5713837f2977377e3d7b69bd0fa2"
+    },
+    {
+      "path": "development-zero-unknown.json",
+      "role": "validation_development_failed",
+      "sha256": "c464645658dc0062857a8850074fb9a232d959f5e04466e93268d78fd232697e"
+    },
+    {
+      "path": "development-invalid-structure.json",
+      "role": "validation_development_failed",
+      "sha256": "5d5addb5f6154a98e577c2cd42f659041e8849f337d4319913d29a1e47d21a3f"
+    },
+    {
+      "path": "validation-v3.json",
+      "role": "validation_before_first_reserved_pilot",
+      "sha256": "aeac9353e2c9a3f2eeacc57380ab2f8bb0bb2466ac5f82fabbe446a6873cff2f"
+    },
+    {
+      "path": "validation-v4.json",
+      "role": "validation_after_prompt_correction",
+      "sha256": "04a501d5053b82d2bf0e478dee108c03594802b0b48b4ea1969ef0d698db469f"
+    },
+    {
+      "path": "first-reserved-pilot-v3.json",
+      "role": "first_reserved_real_llm_pilot_failed",
+      "sha256": "d52949e2a9eed624dfdcf92e0a85d4b879284a2024d819fa78b1203171af8aaa"
+    },
+    {
+      "path": "regression-v4-after-reserved-failure.json",
+      "role": "regression_after_test_exposure_not_unseen_acceptance",
+      "sha256": "1be6ce2bde6fe5dfb913fdcc254b7d0e3df638fbe0a960e8161e6fd8eaf88ee0"
+    },
+    {
+      "path": "reference-classifier.json",
+      "role": "classifier_reference_features_holdout_not_llm",
+      "sha256": "6bf89767ba17363ea22b8ceb67f4964538c21ac465fac73b192b42c43b1a3bef"
+    },
+    {
+      "path": "recipe-v3.json",
+      "role": "exact_recipe_for_first_reserved_pilot",
+      "sha256": "faa6042cbe0f4062b8d24998241af25b62a84cd32be85baf91673f0721dfa184"
+    },
+    {
+      "path": "recipe-v4.json",
+      "role": "corrected_recipe",
+      "sha256": "81f2aed9526d88a613c131a1f531294b0e60d8e92dbb9e61dd9cbebfa013155c"
+    },
+    {
+      "path": "inference-preparation.json",
+      "role": "immutable_gateway_snapshot_and_model_metadata",
+      "sha256": "dc0812b292c1ce5615c9716cd8ab8b70f77a05da752c7cfc95077c5fd2534c18"
+    },
+    {
+      "path": "runtime-dependency-audit.json",
+      "role": "known_vulnerability_snapshot_not_security_certification",
+      "sha256": "feb16a7b386864ba639d325a37715f8e4d4906852306aa9f059a856bbf957312"
+    }
+  ],
+  "schema_version": 1
+}

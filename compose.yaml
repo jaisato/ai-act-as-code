@@ -29,6 +29,7 @@ x-application: &application
 
 services:
   db:
+    restart: unless-stopped
     image: postgres:17-bookworm@sha256:40865bc877a289da75963d97d72b59633f639fc5af7a4e856bfa3714cae5b536
     environment:
       POSTGRES_DB: ${AAC_DB_NAME:-ai_act}
@@ -94,6 +95,13 @@ services:
       <<: *runtime-env
       AAC_ENVIRONMENT: test
     secrets: [db_runtime_password, db_migrator_password, principals]
+    restart: "no"
+
+  trainer:
+    <<: *application
+    image: ${AAC_IMAGE:-ai-act-as-code:dev}-trainer
+    build: {context: ., target: trainer}
+    profiles: [tools]
     restart: "no"
 
 secrets:
