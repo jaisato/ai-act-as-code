@@ -101,6 +101,7 @@ class ControlDefinition(Contract):
     source_reference: str
     actor: Literal["provider", "deployer", "both"]
     check_type: Literal["automatic", "manual"]
+    expected_evidence: tuple[EvidenceKind, ...] = Field(min_length=1)
     phase: Annotated[int, Field(ge=0, le=7)]
     blocking: bool = True
 

@@ -1,0 +1,193 @@
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import datetime
+from importlib.resources import files
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
+from fastapi.responses import HTMLResponse, JSONResponse
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from sqlalchemy import select, text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+from starlette.responses import Response as StarletteResponse
+
+from ai_act.auth import Principal, current_principal, load_credentials, require_operator
+from ai_act.contracts import Contract, SystemDescriptor
+from ai_act.db import SCHEMA_REVISION, Job, System, engine_for
+from ai_act.service import ConflictError, enqueue_snapshot, register_system
+from ai_act.settings import Settings
+
+logger = logging.getLogger(__name__)
+Key = Annotated[
+    str,
+    Header(alias="Idempotency-Key", min_length=1, max_length=128, pattern=r"^[A-Za-z0-9._:-]+$"),
+]
+Reader = Annotated[Principal, Depends(current_principal)]
+Operator = Annotated[Principal, Depends(require_operator)]
+
+
+class SystemView(Contract):
+    system_id: UUID
+    descriptor: SystemDescriptor
+    created_at: datetime
+
+
+class JobView(Contract):
+    job_id: UUID
+    system_id: UUID
+    kind: Literal["system_snapshot"]
+    status: Literal["queued", "running", "succeeded", "failed"]
+    attempts: int
+    result: dict[str, Any] | None
+    error_code: str | None
+
+
+def system_view(item: System) -> SystemView:
+    return SystemView(
+        system_id=item.id,
+        descriptor=SystemDescriptor.model_validate(item.descriptor),
+        created_at=item.created_at,
+    )
+
+
+def job_view(item: Job) -> JobView:
+    return JobView.model_validate(
+        {
+            "job_id": item.id,
+            "system_id": item.system_id,
+            "kind": item.kind,
+            "status": item.status,
+            "attempts": item.attempts,
+            "result": item.result,
+            "error_code": item.error_code,
+        }
+    )
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings()
+    engine = engine_for(settings)
+    credentials = load_credentials(settings.principals_file)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        yield
+        engine.dispose()
+
+    app = FastAPI(
+        title="AI Act as Code",
+        version="0.1.0",
+        lifespan=lifespan,
+        docs_url="/docs" if settings.environment != "production" else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if settings.environment != "production" else None,
+    )
+    app.state.credentials = credentials
+
+    @app.middleware("http")
+    async def safe_errors(request: Request, call_next: Any) -> StarletteResponse:
+        try:
+            response: StarletteResponse = await call_next(request)
+        except SQLAlchemyError as exc:
+            logger.error("database_unavailable type=%s", type(exc).__name__)
+            response = JSONResponse({"detail": "database_unavailable"}, status_code=503)
+        except Exception as exc:
+            logger.error("request_failed type=%s", type(exc).__name__)
+            response = JSONResponse({"detail": "request_failed"}, status_code=500)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Cache-Control"] = "no-store"
+        if request.url.path != "/docs":
+            response.headers["Content-Security-Policy"] = (
+                "default-src 'none'; style-src 'unsafe-inline'"
+            )
+        return response
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    def landing() -> str:
+        env = Environment(
+            loader=FileSystemLoader(str(files("ai_act") / "templates")),
+            autoescape=select_autoescape(),
+        )
+        return env.get_template("index.html").render()
+
+    @app.get("/health/live", include_in_schema=False)
+    def live() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get("/health/ready", include_in_schema=False)
+    def ready() -> dict[str, str]:
+        with engine.connect() as connection:
+            revision = connection.scalar(text("SELECT version_num FROM app.alembic_version"))
+        if revision != SCHEMA_REVISION:
+            raise HTTPException(503, "schema_not_ready")
+        return {"status": "ready"}
+
+    @app.get("/v1/me")
+    def me(principal: Reader) -> Principal:
+        return principal
+
+    @app.post("/v1/systems", response_model=SystemView, status_code=201)
+    def create_system(
+        descriptor: SystemDescriptor,
+        response: Response,
+        principal: Operator,
+        key: Key,
+    ) -> SystemView:
+        try:
+            with Session(engine, expire_on_commit=False) as session, session.begin():
+                item, replay = register_system(session, descriptor, principal.subject, key)
+                view = system_view(item)
+        except ConflictError as exc:
+            raise HTTPException(409, str(exc)) from None
+        if replay:
+            response.status_code = 200
+            response.headers["Idempotent-Replayed"] = "true"
+        return view
+
+    @app.get("/v1/systems", response_model=list[SystemView])
+    def list_systems(
+        principal: Reader,
+        limit: Annotated[int, Query(ge=1, le=100)] = 50,
+        offset: Annotated[int, Query(ge=0, le=10000)] = 0,
+    ) -> list[SystemView]:
+        with Session(engine) as session:
+            items = session.scalars(
+                select(System).order_by(System.created_at, System.id).limit(limit).offset(offset)
+            )
+            return [system_view(item) for item in items]
+
+    @app.get("/v1/systems/{system_id}", response_model=SystemView)
+    def get_system(system_id: UUID, principal: Reader) -> SystemView:
+        with Session(engine) as session:
+            item = session.get(System, system_id)
+            if item is None:
+                raise HTTPException(404, "system_not_found")
+            return system_view(item)
+
+    @app.post("/v1/systems/{system_id}/snapshots", response_model=JobView, status_code=202)
+    def snapshot(system_id: UUID, response: Response, principal: Operator, key: Key) -> JobView:
+        try:
+            with Session(engine, expire_on_commit=False) as session, session.begin():
+                if session.get(System, system_id) is None:
+                    raise HTTPException(404, "system_not_found")
+                item, replay = enqueue_snapshot(session, system_id, principal.subject, key)
+                view = job_view(item)
+        except ConflictError as exc:
+            raise HTTPException(409, str(exc)) from None
+        if replay:
+            response.status_code = 200
+            response.headers["Idempotent-Replayed"] = "true"
+        return view
+
+    @app.get("/v1/jobs/{job_id}", response_model=JobView)
+    def get_job(job_id: UUID, principal: Reader) -> JobView:
+        with Session(engine) as session:
+            item = session.get(Job, job_id)
+            if item is None:
+                raise HTTPException(404, "job_not_found")
+            return job_view(item)
+
+    return app

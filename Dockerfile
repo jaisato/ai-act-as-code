@@ -1,0 +1,24 @@
+FROM ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b981e1334471a90c4a1d93bb490 AS uv
+FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS base
+COPY --from=uv /uv /usr/local/bin/uv
+WORKDIR /app
+ENV UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+COPY pyproject.toml uv.lock README.md ./
+COPY src ./src
+RUN uv sync --frozen --no-dev --no-editable
+COPY alembic.ini ./
+COPY migrations ./migrations
+ENV PATH="/app/.venv/bin:$PATH"
+
+FROM base AS test
+RUN uv sync --frozen --no-editable
+COPY tests ./tests
+COPY docs/controls.json ./docs/controls.json
+COPY contracts ./contracts
+USER 10001:10001
+CMD ["pytest", "tests/integration", "-q", "-p", "no:cacheprovider"]
+
+FROM base AS runtime
+USER 10001:10001
+EXPOSE 8000
+CMD ["uvicorn", "ai_act.api:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-proxy-headers"]
