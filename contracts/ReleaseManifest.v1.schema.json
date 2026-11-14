@@ -1,0 +1,63 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "dataset_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Dataset Digest",
+      "type": "string"
+    },
+    "git_commit": {
+      "pattern": "^[0-9a-f]{40}$",
+      "title": "Git Commit",
+      "type": "string"
+    },
+    "image_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Image Digest",
+      "type": "string"
+    },
+    "model_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Model Digest",
+      "type": "string"
+    },
+    "policy_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Policy Digest",
+      "type": "string"
+    },
+    "prompt_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Prompt Digest",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Source Digest",
+      "type": "string"
+    },
+    "system_id": {
+      "format": "uuid",
+      "title": "System Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "system_id",
+    "git_commit",
+    "source_digest",
+    "image_digest",
+    "model_digest",
+    "dataset_digest",
+    "prompt_digest",
+    "policy_digest"
+  ],
+  "title": "ReleaseManifest",
+  "type": "object"
+}

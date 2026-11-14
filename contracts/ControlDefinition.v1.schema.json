@@ -1,0 +1,72 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "actor": {
+      "enum": [
+        "provider",
+        "deployer",
+        "both"
+      ],
+      "title": "Actor",
+      "type": "string"
+    },
+    "blocking": {
+      "default": true,
+      "title": "Blocking",
+      "type": "boolean"
+    },
+    "check_type": {
+      "enum": [
+        "automatic",
+        "manual"
+      ],
+      "title": "Check Type",
+      "type": "string"
+    },
+    "control_id": {
+      "maxLength": 100,
+      "minLength": 1,
+      "pattern": "^[a-zA-Z0-9_.:-]+$",
+      "title": "Control Id",
+      "type": "string"
+    },
+    "phase": {
+      "maximum": 7,
+      "minimum": 0,
+      "title": "Phase",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source_reference": {
+      "title": "Source Reference",
+      "type": "string"
+    },
+    "source_url": {
+      "format": "uri",
+      "maxLength": 2083,
+      "minLength": 1,
+      "title": "Source Url",
+      "type": "string"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "control_id",
+    "title",
+    "source_url",
+    "source_reference",
+    "actor",
+    "check_type",
+    "phase"
+  ],
+  "title": "ControlDefinition",
+  "type": "object"
+}

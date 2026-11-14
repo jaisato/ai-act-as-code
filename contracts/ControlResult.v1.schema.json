@@ -1,0 +1,55 @@
+{
+  "$defs": {
+    "ControlStatus": {
+      "enum": [
+        "pass",
+        "fail",
+        "needs_review",
+        "not_applicable",
+        "unavailable"
+      ],
+      "title": "ControlStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "control_id": {
+      "maxLength": 100,
+      "minLength": 1,
+      "pattern": "^[a-zA-Z0-9_.:-]+$",
+      "title": "Control Id",
+      "type": "string"
+    },
+    "evidence_refs": {
+      "items": {
+        "format": "uuid",
+        "type": "string"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "reason": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "status": {
+      "$ref": "#/$defs/ControlStatus"
+    }
+  },
+  "required": [
+    "control_id",
+    "status",
+    "reason"
+  ],
+  "title": "ControlResult",
+  "type": "object"
+}
