@@ -1,4 +1,20 @@
 {
+  "$defs": {
+    "EvidenceKind": {
+      "enum": [
+        "test_report",
+        "dataset",
+        "model_card",
+        "lineage",
+        "audit_checkpoint",
+        "manual_review",
+        "source_snapshot",
+        "document"
+      ],
+      "title": "EvidenceKind",
+      "type": "string"
+    }
+  },
   "additionalProperties": false,
   "properties": {
     "actor": {
@@ -29,6 +45,14 @@
       "pattern": "^[a-zA-Z0-9_.:-]+$",
       "title": "Control Id",
       "type": "string"
+    },
+    "expected_evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceKind"
+      },
+      "minItems": 1,
+      "title": "Expected Evidence",
+      "type": "array"
     },
     "phase": {
       "maximum": 7,
@@ -65,6 +89,7 @@
     "source_reference",
     "actor",
     "check_type",
+    "expected_evidence",
     "phase"
   ],
   "title": "ControlDefinition",

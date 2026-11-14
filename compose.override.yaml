@@ -1,0 +1,5 @@
+# Automatically loaded for native WSL/Linux local development.
+services:
+  api:
+    ports:
+      - "127.0.0.1:${AAC_HTTP_PORT:-18086}:8000"

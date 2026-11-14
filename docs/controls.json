@@ -1,13 +1,144 @@
 [
-  {"control_id":"RISK-09","title":"Risk register and residual-risk review","source_url":"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-9","source_reference":"Article 9","actor":"provider","check_type":"manual","phase":5},
-  {"control_id":"DATA-10","title":"Dataset provenance, partitions and data governance","source_url":"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-10","source_reference":"Article 10","actor":"provider","check_type":"automatic","phase":4},
-  {"control_id":"DOC-11","title":"Version-bound technical documentation","source_url":"https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-4","source_reference":"Article 11 and Annex IV","actor":"provider","check_type":"automatic","phase":5},
-  {"control_id":"LOG-12","title":"Decision event capture and integrity verification","source_url":"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12","source_reference":"Article 12","actor":"both","check_type":"automatic","phase":3},
-  {"control_id":"USE-13","title":"Instructions, limitations and intended use","source_url":"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-13","source_reference":"Article 13","actor":"provider","check_type":"manual","phase":5},
-  {"control_id":"HUMAN-14","title":"Human oversight, reasons and overrides","source_url":"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-14","source_reference":"Article 14","actor":"both","check_type":"automatic","phase":5},
-  {"control_id":"EVAL-15","title":"Accuracy, fairness, robustness and security evaluations","source_url":"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-15","source_reference":"Article 15","actor":"provider","check_type":"automatic","phase":4},
-  {"control_id":"KEEP-19","title":"Retention policy and storage verification","source_url":"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19","source_reference":"Article 19","actor":"provider","check_type":"automatic","phase":3},
-  {"control_id":"DEPLOY-26","title":"Deployer responsibilities and operator acceptance","source_url":"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-26","source_reference":"Article 26","actor":"deployer","check_type":"manual","phase":7},
-  {"control_id":"TRANS-50","title":"Disclosure and applicable generated-output marking","source_url":"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50","source_reference":"Article 50, applicability reviewed per output","actor":"both","check_type":"automatic","phase":5},
-  {"control_id":"MON-72","title":"Monitoring plan and incident procedure","source_url":"https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-72","source_reference":"Articles 72 and 73","actor":"provider","check_type":"manual","phase":7}
+  {
+    "control_id": "RISK-09",
+    "title": "Risk register and residual-risk review",
+    "source_url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-9",
+    "source_reference": "Article 9",
+    "actor": "provider",
+    "check_type": "manual",
+    "phase": 5,
+    "expected_evidence": [
+      "manual_review"
+    ]
+  },
+  {
+    "control_id": "DATA-10",
+    "title": "Dataset provenance, partitions and data governance",
+    "source_url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-10",
+    "source_reference": "Article 10",
+    "actor": "provider",
+    "check_type": "automatic",
+    "phase": 4,
+    "expected_evidence": [
+      "dataset",
+      "lineage",
+      "test_report"
+    ]
+  },
+  {
+    "control_id": "DOC-11",
+    "title": "Version-bound technical documentation",
+    "source_url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-4",
+    "source_reference": "Article 11 and Annex IV",
+    "actor": "provider",
+    "check_type": "automatic",
+    "phase": 5,
+    "expected_evidence": [
+      "document",
+      "source_snapshot"
+    ]
+  },
+  {
+    "control_id": "LOG-12",
+    "title": "Decision event capture and integrity verification",
+    "source_url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-12",
+    "source_reference": "Article 12",
+    "actor": "both",
+    "check_type": "automatic",
+    "phase": 3,
+    "expected_evidence": [
+      "audit_checkpoint",
+      "test_report"
+    ]
+  },
+  {
+    "control_id": "USE-13",
+    "title": "Instructions, limitations and intended use",
+    "source_url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-13",
+    "source_reference": "Article 13",
+    "actor": "provider",
+    "check_type": "manual",
+    "phase": 5,
+    "expected_evidence": [
+      "document",
+      "manual_review"
+    ]
+  },
+  {
+    "control_id": "HUMAN-14",
+    "title": "Human oversight, reasons and overrides",
+    "source_url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-14",
+    "source_reference": "Article 14",
+    "actor": "both",
+    "check_type": "automatic",
+    "phase": 5,
+    "expected_evidence": [
+      "manual_review",
+      "test_report"
+    ]
+  },
+  {
+    "control_id": "EVAL-15",
+    "title": "Accuracy, fairness, robustness and security evaluations",
+    "source_url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-15",
+    "source_reference": "Article 15",
+    "actor": "provider",
+    "check_type": "automatic",
+    "phase": 4,
+    "expected_evidence": [
+      "test_report",
+      "model_card"
+    ]
+  },
+  {
+    "control_id": "KEEP-19",
+    "title": "Retention policy and storage verification",
+    "source_url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-19",
+    "source_reference": "Article 19",
+    "actor": "provider",
+    "check_type": "automatic",
+    "phase": 3,
+    "expected_evidence": [
+      "audit_checkpoint",
+      "test_report"
+    ]
+  },
+  {
+    "control_id": "DEPLOY-26",
+    "title": "Deployer responsibilities and operator acceptance",
+    "source_url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-26",
+    "source_reference": "Article 26",
+    "actor": "deployer",
+    "check_type": "manual",
+    "phase": 7,
+    "expected_evidence": [
+      "manual_review"
+    ]
+  },
+  {
+    "control_id": "TRANS-50",
+    "title": "Disclosure and applicable generated-output marking",
+    "source_url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-50",
+    "source_reference": "Article 50, applicability reviewed per output",
+    "actor": "both",
+    "check_type": "automatic",
+    "phase": 5,
+    "expected_evidence": [
+      "document",
+      "test_report"
+    ]
+  },
+  {
+    "control_id": "MON-72",
+    "title": "Monitoring plan and incident procedure",
+    "source_url": "https://ai-act-service-desk.ec.europa.eu/en/ai-act/article-72",
+    "source_reference": "Articles 72 and 73",
+    "actor": "provider",
+    "check_type": "manual",
+    "phase": 7,
+    "expected_evidence": [
+      "document",
+      "manual_review"
+    ]
+  }
 ]

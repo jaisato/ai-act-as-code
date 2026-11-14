@@ -1,0 +1,118 @@
+"""Disposable native Docker stack. Never uses the user's local database volume."""
+
+import json
+import os
+import shutil
+import subprocess
+from contextlib import suppress
+from pathlib import Path
+from uuid import uuid4
+
+from smoke import exercise
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main() -> None:
+    docker = shutil.which("docker")
+    if docker is None:
+        raise SystemExit("Native Docker Engine and Compose are required")
+    suffix = uuid4().hex[:12]
+    project = "aac-test-" + suffix
+    env = os.environ | {
+        "AAC_HTTP_PORT": "0",
+        "AAC_DB_NAME": "aac_test_" + suffix,
+        "AAC_IMAGE": "ai-act-as-code:test-" + suffix,
+        "AAC_SECRETS_DIR": str(ROOT / ".local/secrets"),
+        "AAC_ENVIRONMENT": "test",
+        "COMPOSE_PROFILES": "",
+    }
+    command = [
+        docker,
+        "compose",
+        "-p",
+        project,
+        "-f",
+        "compose.yaml",
+        "-f",
+        "compose.override.yaml",
+    ]
+
+    def run(*args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(  # noqa: S603 - fixed Docker argv, no shell
+            command + list(args), cwd=ROOT, env=env, check=True, text=True, capture_output=True
+        )  # noqa: S603 - fixed argv, no shell
+
+    try:
+        production_env = env | {
+            "AAC_REGISTRY_IMAGE": "ghcr.io/jaisato/ai-act-as-code",
+            "AAC_IMAGE_DIGEST": "sha256:" + "a" * 64,
+        }
+        rendered = subprocess.run(  # noqa: S603 - fixed configuration validation
+            [
+                docker,
+                "compose",
+                "-f",
+                "compose.yaml",
+                "-f",
+                "compose.production.yaml",
+                "config",
+                "--format",
+                "json",
+            ],
+            cwd=ROOT,
+            env=production_env,
+            check=True,
+            text=True,
+            capture_output=True,
+        )
+        production = json.loads(rendered.stdout)["services"]
+        for name in ("api", "worker", "migrator"):
+            if (
+                production[name].get("ports")
+                or production[name].get("build")
+                or "@sha256:" not in production[name]["image"]
+            ):
+                raise RuntimeError(
+                    "production overlay must use immutable images without public ports"
+                )
+        if production["db"].get("ports"):
+            raise RuntimeError("production database must remain private")
+        print(
+            "Production overlay passed: digest deployment, no builds or published ports.",
+            flush=True,
+        )
+        print(f"Starting isolated PostgreSQL/API/worker stack: {project}", flush=True)
+        run("up", "--build", "--wait", "--wait-timeout", "180")
+        port = run("port", "api", "8000").stdout.strip()
+        exercise("http://" + port, ROOT / ".local/api-tokens.json")
+        run("stop", "worker")
+        print("Running real PostgreSQL integration tests with worker stopped.", flush=True)
+        result = run("--profile", "test", "run", "--build", "--rm", "tester")
+        print(
+            "\n".join(
+                line
+                for line in result.stdout.splitlines()
+                if line.strip() and not line.startswith("#")
+            ),
+            flush=True,
+        )
+        exercise(
+            "http://" + port,
+            ROOT / ".local/api-tokens.json",
+            before_wait=lambda: run("start", "worker"),
+        )
+        print("A job queued while the worker was down completed after restart.", flush=True)
+        print(json.dumps({"project": project, "postgres": "real", "result": "passed"}), flush=True)
+    except subprocess.CalledProcessError as error:
+        print(error.stdout)
+        print(error.stderr)
+        with suppress(subprocess.CalledProcessError):
+            print(run("logs", "--tail", "40", "api", "worker", "migrator").stdout)
+        raise SystemExit(1) from None
+    finally:
+        run("down", "--volumes", "--remove-orphans")
+
+
+if __name__ == "__main__":
+    main()

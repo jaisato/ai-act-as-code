@@ -1,0 +1,30 @@
+name: Foundation CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: foundation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          version: '0.13.7'
+          enable-cache: true
+      - name: Install locked toolchain
+        run: uv sync --frozen --python 3.12
+      - name: Contracts, types and formatting
+        run: |
+          make lint test-unit
+          make contracts
+          git diff --exit-code -- contracts
+      - name: Real PostgreSQL, migrations, auth and lease recovery
+        run: make test

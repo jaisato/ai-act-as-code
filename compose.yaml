@@ -1,0 +1,113 @@
+name: ai-act-as-code-local
+
+x-application: &application
+  image: ${AAC_IMAGE:-ai-act-as-code:dev}
+  build:
+    context: .
+    target: runtime
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=64m
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  networks: [backend]
+  environment: &runtime-env
+    AAC_ENVIRONMENT: ${AAC_ENVIRONMENT:-local}
+    AAC_DB_HOST: db
+    AAC_DB_NAME: ${AAC_DB_NAME:-ai_act}
+    AAC_DB_USER: aac_runtime
+    AAC_DB_PASSWORD_FILE: /run/secrets/db_runtime_password
+  depends_on:
+    db:
+      condition: service_healthy
+    migrator:
+      condition: service_completed_successfully
+  logging:
+    driver: json-file
+    options: {max-size: "5m", max-file: "3"}
+
+services:
+  db:
+    image: postgres:17-bookworm@sha256:40865bc877a289da75963d97d72b59633f639fc5af7a4e856bfa3714cae5b536
+    environment:
+      POSTGRES_DB: ${AAC_DB_NAME:-ai_act}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    secrets: [db_admin_password, db_migrator_password, db_runtime_password]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-db.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+    networks: [backend]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U postgres -d "$${POSTGRES_DB}"']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    shm_size: 128m
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "3"}
+
+  migrator:
+    <<: *application
+    command: [alembic, upgrade, head]
+    restart: "no"
+    environment:
+      <<: *runtime-env
+      AAC_DB_USER: aac_migrator
+      AAC_DB_PASSWORD_FILE: /run/secrets/db_migrator_password
+    secrets: [db_migrator_password]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *application
+    secrets: [db_runtime_password, principals]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  worker:
+    <<: *application
+    command: [python, -m, ai_act.worker]
+    secrets: [db_runtime_password]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, -m, ai_act.health]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  tester:
+    <<: *application
+    image: ${AAC_IMAGE:-ai-act-as-code:dev}-test
+    build: {context: ., target: test}
+    profiles: [test]
+    environment:
+      <<: *runtime-env
+      AAC_ENVIRONMENT: test
+    secrets: [db_runtime_password, db_migrator_password, principals]
+    restart: "no"
+
+secrets:
+  db_admin_password:
+    file: ${AAC_SECRETS_DIR:-./.local/secrets}/db_admin_password
+  db_migrator_password:
+    file: ${AAC_SECRETS_DIR:-./.local/secrets}/db_migrator_password
+  db_runtime_password:
+    file: ${AAC_SECRETS_DIR:-./.local/secrets}/db_runtime_password
+  principals:
+    file: ${AAC_SECRETS_DIR:-./.local/secrets}/principals.json
+
+volumes:
+  pgdata:
+
+networks:
+  backend:
