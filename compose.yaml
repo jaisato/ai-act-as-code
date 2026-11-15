@@ -138,6 +138,20 @@ services:
       retries: 6
       start_period: 20s
 
+  analytics:
+    image: ${AAC_IMAGE:-ai-act-as-code:dev}-analytics
+    build: {context: ., target: analytics}
+    profiles: [analytics]
+    network_mode: none
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=128m"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - analytics-data:/warehouse
+      - ${AAC_RECOVERY_DIR:-./.local/recovery}:/evidence:ro
+      - ${AAC_ARCHIVE_SECRETS_DIR:-./.local/archive}/trust.json:/trust/trust.json:ro
+
 secrets:
   db_admin_password:
     file: ${AAC_SECRETS_DIR:-./.local/secrets}/db_admin_password
@@ -160,6 +174,7 @@ secrets:
 
 volumes:
   pgdata:
+  analytics-data:
 
 networks:
   backend:

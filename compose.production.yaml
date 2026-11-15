@@ -1,6 +1,11 @@
 # Explicitly use -f compose.yaml -f compose.production.yaml (no local override).
 # Phase 7 adds the actual destination, Cloudflare identity and tunnel configuration.
 services:
+  analytics:
+    build: !reset null
+    image: ${AAC_ANALYTICS_REGISTRY_IMAGE:?Set analytics image}@${AAC_ANALYTICS_IMAGE_DIGEST:?Set immutable sha256 digest}
+    mem_limit: 1g
+    cpus: 1
   archiver:
     build: !reset null
     image: ${AAC_REGISTRY_IMAGE:?Set registry image}@${AAC_IMAGE_DIGEST:?Set immutable sha256 digest}

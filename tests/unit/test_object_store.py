@@ -202,3 +202,30 @@ def test_recovery_reader_needs_no_write_retention_or_checkpoint_credentials(
             {"Bucket": "unit-bucket", "Prefix": "originals/systems/"},
         )
         assert reader.list_keys("systems/") == []
+
+
+def test_production_detects_same_credential_identity_despite_json_formatting(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from ai_act.archive_runtime import ArchiveSettings
+    from ai_act.object_store import Credentials
+
+    credentials = {"access_key_id": "fixture-same-key", "secret_access_key": "fixture-same-secret"}
+    first, second = tmp_path / "first", tmp_path / "second"
+    first.write_text(json.dumps(credentials))
+    second.write_text(json.dumps(credentials, indent=4))
+    assert Credentials.model_validate_json(first.read_bytes()) == Credentials.model_validate_json(
+        second.read_bytes()
+    )
+    config = ArchiveSettings(
+        endpoint="https://example.invalid",
+        bucket="originals",
+        checkpoint_endpoint="https://other.invalid",
+        checkpoint_bucket="anchors",
+        credentials_file=first,
+        checkpoint_credentials_file=second,
+    )
+    monkeypatch.setattr(ArchiveSettings, "verify_retention", lambda _: None)
+    with pytest.raises(AuditError, match="separate_bucket_and_credentials"):
+        config.stores("production")

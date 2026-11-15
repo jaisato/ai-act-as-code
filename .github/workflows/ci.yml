@@ -30,3 +30,5 @@ jobs:
         run: make test
       - name: Frozen classifier synthetic holdout
         run: make eval
+      - name: Real Iceberg projection without network or credentials
+        run: make test-analytics

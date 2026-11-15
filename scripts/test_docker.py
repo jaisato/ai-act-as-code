@@ -52,6 +52,8 @@ def main() -> None:
         production_env = env | {
             "AAC_REGISTRY_IMAGE": "ghcr.io/jaisato/ai-act-as-code",
             "AAC_IMAGE_DIGEST": "sha256:" + "a" * 64,
+            "AAC_ANALYTICS_REGISTRY_IMAGE": "ghcr.io/jaisato/ai-act-as-code-analytics",
+            "AAC_ANALYTICS_IMAGE_DIGEST": "sha256:" + "b" * 64,
         }
         rendered = subprocess.run(  # noqa: S603 - fixed configuration validation
             [
@@ -61,6 +63,10 @@ def main() -> None:
                 "compose.yaml",
                 "-f",
                 "compose.production.yaml",
+                "--profile",
+                "archive",
+                "--profile",
+                "analytics",
                 "config",
                 "--format",
                 "json",
@@ -72,7 +78,7 @@ def main() -> None:
             capture_output=True,
         )
         production = json.loads(rendered.stdout)["services"]
-        for name in ("api", "worker", "migrator", "bootstrap"):
+        for name in ("api", "worker", "migrator", "bootstrap", "archiver", "analytics"):
             if (
                 production[name].get("ports")
                 or production[name].get("build")
@@ -83,6 +89,20 @@ def main() -> None:
                 )
         if production["db"].get("ports"):
             raise RuntimeError("production database must remain private")
+        if production["analytics"].get("network_mode") != "none" or production["analytics"].get(
+            "secrets"
+        ):
+            raise RuntimeError("analytics must have no network or secrets")
+        forbidden = {
+            "audit_signing_key",
+            "archive_credentials",
+            "checkpoint_credentials",
+            "db_admin_password",
+            "db_archiver_password",
+        }
+        for name in ("api", "worker"):
+            if {item["source"] for item in production[name].get("secrets", [])} & forbidden:
+                raise RuntimeError("domain writers must not receive archive/admin credentials")
         print(
             "Production overlay passed: digest deployment, no builds or published ports.",
             flush=True,

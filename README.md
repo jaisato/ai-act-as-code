@@ -156,7 +156,8 @@ adds only a loopback local port. Production uses an explicit overlay and the
 same built application image, selected by immutable digest:
 
 ```bash
-# Set AAC_REGISTRY_IMAGE, AAC_IMAGE_DIGEST and AAC_SECRETS_DIR for the destination.
+# Set AAC_REGISTRY_IMAGE, AAC_IMAGE_DIGEST and AAC_SECRETS_DIR.
+# Analytics: AAC_ANALYTICS_REGISTRY_IMAGE and AAC_ANALYTICS_IMAGE_DIGEST.
 docker compose -f compose.yaml -f compose.production.yaml config --quiet
 ```
 
@@ -167,3 +168,35 @@ belong to phase 7 and require destination access. No remote deployment is claime
 
 Only checked-in synthetic fixtures are allowed in tests or public artifacts.
 Secrets stay outside Git. No remote deployment exists until validated at its target.
+
+## Verified audit and rebuildable analytics (phase 3)
+
+`GET /v1/systems/{id}/audit` returns the authenticated per-system chain. Job requests
+and results commit with canonical hashes; a PostgreSQL trigger enforces ordering.
+Legacy history is labelled explicitly. Offline Ed25519 verification needs external
+trust, expected system and an independently held checkpoint. Key rotation and
+revocation have distinct verification behavior.
+
+```bash
+make up-archive
+make audit
+make test-analytics
+```
+
+`make audit` exercises the actual local API/worker/archivist/S3 path, recovers every
+event of a synthetic assessment against its checkpoint, then builds/rebuilds an
+Iceberg projection and expires old derived snapshots. It checks that original and
+checkpoint bytes remain unchanged. Results are saved in `.local/phase3-drill.json`.
+This is a local S3 fixture, not evidence of R2 deployment or off-host custody.
+
+The analytics tool runs with no network or credentials. Only its own warehouse is
+writable; recovered evidence/public trust are mounted read-only. OpenLineage JSON
+binds the verified source checkpoint to the resulting Iceberg snapshot. SQLite is
+used for this rebuildable catalogue; the core remains PostgreSQL. See the
+[analytics decision](docs/adr/0005-rebuildable-iceberg.md).
+
+For inspection outside the drill, run `aac project-audit --help` inside the native
+Docker analytics image. Production promotes this separately tested analytics image
+by immutable digest using `AAC_ANALYTICS_REGISTRY_IMAGE` / `AAC_ANALYTICS_IMAGE_DIGEST`.
+Audit signing and retention
+configuration credentials never reach the analytics service or application API.

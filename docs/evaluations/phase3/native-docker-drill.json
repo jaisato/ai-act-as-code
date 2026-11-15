@@ -1,0 +1,33 @@
+{
+  "analytics_has_store_credentials": false,
+  "analytics_network": "none",
+  "archived_events": 3,
+  "generated_at": "2026-11-15T14:08:10.461655+00:00",
+  "observed_archive_delay_seconds_after_job_completion": 5.0743323899951065,
+  "originals_unchanged_after_projection_rebuild_and_expiry": true,
+  "projection": {
+    "added_rows": 3,
+    "authoritative": false,
+    "generated_at": "2026-11-15T14:08:08.788147Z",
+    "original_evidence_deleted": false,
+    "rebuilt": true,
+    "rows": 3,
+    "schema_version": 1,
+    "snapshot_id": 6416795489335720737,
+    "source_checkpoint_digest": "sha256:91c0793c82dad19dcbcbff1a54e576e063f66135663113df68389e9e6a956a6a",
+    "source_last_sequence": 3,
+    "system_id": "5fecff4a-928f-4157-a4f8-464b91cbbe45",
+    "table": "audit.system_5fecff4a928f4157a4f8464b91cbbe45",
+    "tool_versions": {
+      "openlineage-python": "1.55.0",
+      "pyarrow": "26.0.1",
+      "pyiceberg": "0.11.1"
+    },
+    "unchanged": false
+  },
+  "recovered_events": 3,
+  "remote_r2_verified": false,
+  "scope": "native_docker_s3_fixture_not_remote_r2",
+  "source_sha256": "bd584d28be0873ea15b796fba926040174146beec5915857f1f1a8db3326470b",
+  "system_id": "5fecff4a-928f-4157-a4f8-464b91cbbe45"
+}
