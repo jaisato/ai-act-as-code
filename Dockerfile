@@ -18,6 +18,12 @@ COPY contracts ./contracts
 USER 10001:10001
 CMD ["pytest", "tests/integration", "-q", "-p", "no:cacheprovider"]
 
+FROM base AS trainer
+RUN uv sync --frozen --no-dev --group ml --no-editable
+ENV OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+USER 10001:10001
+CMD ["aac", "eval"]
+
 FROM base AS runtime
 USER 10001:10001
 EXPOSE 8000

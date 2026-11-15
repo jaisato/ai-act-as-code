@@ -1,0 +1,9 @@
+{
+  "gateway_revision": "ac0b3cc6b8fcee3c668e9cfe96699dd1f80e76a6",
+  "source_archive_digest": "sha256:319c2f171c5949079b8b5bb663258c23e7ea83127109917d6e21ccb2727bbb19",
+  "requirements_digest": "sha256:6c910c72ce9dfe1ea0feef490dc34d29047a181c3d08f41ef0228501efc83c96",
+  "model": "qwen3:4b",
+  "weights_digest": "sha256:359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+  "model_cache_read_only": true,
+  "paid_provider_credentials": false
+}

@@ -1,3 +1,4 @@
+import json
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -14,10 +15,13 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.responses import Response as StarletteResponse
 
+from ai_act.assessment import AssessmentRequest, frozen_input
 from ai_act.auth import Principal, current_principal, load_credentials, require_operator
+from ai_act.classifier import load_model
 from ai_act.contracts import Contract, SystemDescriptor
+from ai_act.dataset import cases, get_case, manifest
 from ai_act.db import SCHEMA_REVISION, Job, System, engine_for
-from ai_act.service import ConflictError, enqueue_snapshot, register_system
+from ai_act.service import ConflictError, enqueue_job, enqueue_snapshot, register_system
 from ai_act.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -38,7 +42,7 @@ class SystemView(Contract):
 class JobView(Contract):
     job_id: UUID
     system_id: UUID
-    kind: Literal["system_snapshot"]
+    kind: Literal["system_snapshot", "cv_assessment"]
     status: Literal["queued", "running", "succeeded", "failed"]
     attempts: int
     result: dict[str, Any] | None
@@ -111,7 +115,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             loader=FileSystemLoader(str(files("ai_act") / "templates")),
             autoescape=select_autoescape(),
         )
-        return env.get_template("index.html").render()
+        model, model_digest = load_model()
+        report = json.loads((files("ai_act") / "assets/reference-evaluation.json").read_text())
+        if (
+            report["model_digest"] != model_digest
+            or report["dataset_digest"] != model.dataset_digest
+        ):
+            raise ValueError("published_report_version_mismatch")
+        return env.get_template("index.html").render(dataset=manifest(), report=report)
+
+    @app.get("/v1/evaluations/reference")
+    def reference_report(principal: Reader) -> dict[str, Any]:
+        report: dict[str, Any] = json.loads(
+            (files("ai_act") / "assets/reference-evaluation.json").read_text()
+        )
+        _, model_digest = load_model()
+        if report["model_digest"] != model_digest:
+            raise HTTPException(503, "published_report_version_mismatch")
+        return report
 
     @app.get("/health/live", include_in_schema=False)
     def live() -> dict[str, str]:
@@ -128,6 +149,63 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/v1/me")
     def me(principal: Reader) -> Principal:
         return principal
+
+    @app.get("/v1/dataset")
+    def dataset_metadata(principal: Reader) -> dict[str, Any]:
+        return manifest()
+
+    @app.get("/v1/model")
+    def model_metadata(principal: Reader) -> dict[str, Any]:
+        model, model_digest = load_model()
+        return model.model_dump(mode="json") | {"model_digest": model_digest}
+
+    @app.get("/v1/cases")
+    def list_cases(
+        principal: Reader,
+        split: Literal["train", "validation", "test"] = "test",
+        limit: Annotated[int, Query(ge=1, le=100)] = 20,
+        offset: Annotated[int, Query(ge=0, le=10000)] = 0,
+    ) -> list[dict[str, Any]]:
+        selected = [case for case in cases() if case.split == split]
+        return [case.public_view() for case in selected[offset : offset + limit]]
+
+    @app.get("/v1/cases/{case_id}")
+    def get_public_case(case_id: str, principal: Reader) -> dict[str, Any]:
+        try:
+            return get_case(case_id).public_view()
+        except KeyError:
+            raise HTTPException(404, "synthetic_case_not_found") from None
+
+    @app.post("/v1/systems/{system_id}/assessments", response_model=JobView, status_code=202)
+    def create_assessment(
+        system_id: UUID, body: AssessmentRequest, response: Response, principal: Operator, key: Key
+    ) -> JobView:
+        if body.source == "inferagate_live" and (
+            settings.llm_base_url is None or settings.llm_api_key_file is None
+        ):
+            raise HTTPException(503, "inference_not_configured")
+        try:
+            frozen = frozen_input(body, settings)
+        except KeyError:
+            raise HTTPException(404, "synthetic_case_not_found") from None
+        try:
+            with Session(engine, expire_on_commit=False) as session, session.begin():
+                if session.get(System, system_id) is None:
+                    raise HTTPException(404, "system_not_found")
+                item, replay = enqueue_job(
+                    session,
+                    system_id,
+                    principal.subject,
+                    key,
+                    "cv_assessment",
+                    frozen.model_dump(mode="json"),
+                )
+                view = job_view(item)
+        except ConflictError as exc:
+            raise HTTPException(409, str(exc)) from None
+        if replay:
+            response.status_code = 200
+        return view
 
     @app.post("/v1/systems", response_model=SystemView, status_code=201)
     def create_system(

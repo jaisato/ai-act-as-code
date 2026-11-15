@@ -1,0 +1,33 @@
+{
+  "accuracy": 1.0,
+  "by_language": {
+    "ca": {
+      "macro_f1": 1.0,
+      "records": 417
+    },
+    "en": {
+      "macro_f1": 1.0,
+      "records": 417
+    },
+    "es": {
+      "macro_f1": 1.0,
+      "records": 417
+    }
+  },
+  "dataset_digest": "sha256:6e12b17dff26a1a30aac882856fd7fc76623676d9ce7f7e3cb94d83e7bd54a0e",
+  "fairness_evaluated": false,
+  "holdout_base_cases": 417,
+  "holdout_records": 1251,
+  "limitations": [
+    "Synthetic rubric, not real-world hiring validity",
+    "Language variants share base identities; not independent samples",
+    "Oracle professional inputs; extraction accuracy measured separately"
+  ],
+  "llm_evaluated": false,
+  "macro_f1": 1.0,
+  "model_digest": "sha256:8e26e0fb98c32c9def0d0c35439a0d3c2fa0eb3bf6603f9d1ad87c5cdeb749f8",
+  "passed": true,
+  "schema_version": 1,
+  "scope": "classifier_on_synthetic_reference_features",
+  "target_macro_f1": 0.85
+}

@@ -1,4 +1,4 @@
-.PHONY: init up down test test-unit lint contracts smoke ci eval
+.PHONY: init up down test test-unit lint contracts smoke ci eval train
 
 init:
 	python3 scripts/init_local.py
@@ -26,8 +26,18 @@ test: init
 smoke:
 	python3 scripts/smoke.py
 
-ci: lint test-unit test
+ci: lint test-unit test eval
 
 eval:
-	@echo 'Model and fairness evaluations are pending phase 2/4; no passing evaluation exists.'
-	@exit 2
+	python3 scripts/model_tool.py eval
+
+train:
+	python3 scripts/model_tool.py train
+
+.PHONY: up-inference eval-live
+up-inference: init
+	python3 scripts/prepare_inference.py
+	docker compose --env-file .local/inference/runtime.env -f compose.yaml -f compose.override.yaml -f compose.inference.yaml up --build --wait --wait-timeout 180
+
+eval-live:
+	docker compose --env-file .local/inference/runtime.env -f compose.yaml -f compose.override.yaml -f compose.inference.yaml exec -T worker aac eval-live --split test --limit 24

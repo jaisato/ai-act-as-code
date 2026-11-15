@@ -12,6 +12,7 @@ dependencies = [
   "pydantic>=2.10,<3", "pydantic-settings>=2.7,<3", "fastapi>=0.115,<1",
   "uvicorn>=0.34,<1", "sqlalchemy>=2.0.38,<2.1", "psycopg[binary]>=3.2,<4",
   "alembic>=1.14,<2", "jinja2>=3.1.6,<4",
+  "httpx2>=2.16,<3",
 ]
 
 [project.scripts]
@@ -19,6 +20,7 @@ aac = "ai_act.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8.3,<10", "ruff>=0.11,<1", "mypy>=1.15,<2", "httpx2>=2.16,<3"]
+ml = ["scikit-learn>=1.6,<2"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ai_act"]
@@ -42,3 +44,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "S"]
 python_version = "3.12"
 strict = true
 packages = ["ai_act"]
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*"]
+ignore_missing_imports = true

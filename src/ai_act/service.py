@@ -60,24 +60,40 @@ def register_system(
 
 
 def enqueue_snapshot(session: Session, system_id: UUID, actor: str, key: str) -> tuple[Job, bool]:
-    digest = fingerprint({"system_id": str(system_id), "kind": "system_snapshot"})
+    return enqueue_job(session, system_id, actor, key, "system_snapshot", {})
+
+
+def enqueue_job(
+    session: Session, system_id: UUID, actor: str, key: str, kind: str, payload: dict[str, Any]
+) -> tuple[Job, bool]:
+    request = {"system_id": str(system_id), "kind": kind}
+    if kind != "system_snapshot":
+        request["input_payload"] = payload  # type: ignore[assignment]
+    digest = fingerprint(request)
     job_id = session.scalar(
         insert(Job)
         .values(
             id=uuid4(),
             system_id=system_id,
-            kind="system_snapshot",
+            kind=kind,
             status="queued",
             attempts=0,
             created_by=actor,
             request_key=key,
             request_digest=digest,
+            input_payload=payload,
         )
         .on_conflict_do_nothing()
         .returning(Job.id)
     )
     if job_id is not None:
-        event(session, system_id, "snapshot_requested", actor, {"job_id": str(job_id)})
+        event(
+            session,
+            system_id,
+            "snapshot_requested" if kind == "system_snapshot" else "assessment_requested",
+            actor,
+            {"job_id": str(job_id), "input_digest": digest},
+        )
         job = session.get(Job, job_id)
         assert job is not None  # noqa: S101 - inserted in this transaction
         return job, False
