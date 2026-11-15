@@ -30,6 +30,9 @@ archivist/verifier container and run `aac archive-recover --system-id UUID
 --frontier frontier.json --output recovered.json`. It validates all batch ranges
 through that exact checkpoint and recovers exported events without calling a model.
 Files in the host's `.local/` directory alone are not independent external custody.
+Recovery uses an original-store reader, public trust and the supplied frontier;
+it needs neither signing/checkpoint credentials nor current write-time retention
+reports. Use a read-only original-bucket credential for disaster recovery.
 
 ## R2 production configuration
 
@@ -78,6 +81,8 @@ signed bytes and require historical public trust for retry. Revoking a key block
 verification, including pending batches; handle compromised history explicitly.
 
 Storage outage or failed read-back leaves the batch pending. Once storage recovers,
+other healthy systems continue exporting; per-system failures and cycle counts
+are logged separately without private error content. Once storage recovers,
 retry the exact outbox record. Never delete history to clear an error. A detected
 fork, changed object or lost local ledger requires investigation/recovery against
 externally held checkpoints. R2 administrator-removable retention is not strict WORM.

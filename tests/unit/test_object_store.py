@@ -176,3 +176,29 @@ def test_production_requires_recent_retention_for_both_buckets(
             settings.verify_retention()
     else:
         settings.verify_retention()
+
+
+def test_recovery_reader_needs_no_write_retention_or_checkpoint_credentials(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from ai_act.archive_runtime import RecoverySettings
+
+    monkeypatch.delenv("AAC_ARCHIVE_CHECKPOINT_ENDPOINT", raising=False)
+    monkeypatch.delenv("AAC_ARCHIVE_CHECKPOINT_BUCKET", raising=False)
+    credential = tmp_path / "reader.json"
+    credential.write_text(
+        json.dumps({"access_key_id": "read-only-fixture", "secret_access_key": "read-only-fixture"})
+    )
+    settings = RecoverySettings(
+        endpoint="https://example.invalid", bucket="unit-bucket", credentials_file=credential
+    )
+    reader = settings.reader("production")
+    assert not hasattr(reader, "put_once")
+    with Stubber(reader.client) as stub:
+        stub.add_response(
+            "list_objects_v2",
+            {"Contents": []},
+            {"Bucket": "unit-bucket", "Prefix": "originals/systems/"},
+        )
+        assert reader.list_keys("systems/") == []

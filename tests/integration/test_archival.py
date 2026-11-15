@@ -197,3 +197,46 @@ def test_database_roles_separate_archive_state_from_domain_writers(
         with pytest.raises(DBAPIError) as error, database.begin() as connection:
             connection.execute(text(statement))
         assert error.value.orig.sqlstate == "42501"
+
+
+def test_one_broken_system_does_not_starve_healthy_archival(
+    engine: Engine,
+    archive_engine: Engine,
+    settings: Settings,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from ai_act import archive_runtime
+
+    systems = sorted([system_and_job(engine)[0], system_and_job(engine)[0]])
+    broken, healthy = systems
+    private = Ed25519PrivateKey.generate()
+    public = private.public_key().public_bytes_raw()
+    trust = TrustStore(
+        keys={
+            key_id(public): TrustKey(
+                public_hex=public.hex(), valid_from=datetime.now(UTC) - timedelta(days=1)
+            )
+        }
+    )
+    private_file, trust_file = tmp_path / "private", tmp_path / "trust"
+    private_file.write_text(private.private_bytes_raw().hex())
+    trust_file.write_text(trust.model_dump_json())
+    config = ArchiveSettings().model_copy(
+        update={"private_key_file": private_file, "trust_file": trust_file}
+    )
+    original = archive_runtime.archive_system
+    called = []
+
+    def selective(database: Engine, system_id: UUID, *args: object) -> object:
+        called.append(system_id)
+        if system_id == broken:
+            raise AuditError("persistent_fork_fixture")
+        return original(database, system_id, *args)
+
+    monkeypatch.setattr(archive_runtime, "archive_system", selective)
+    first = archive_runtime.run_once(archive_engine, settings, config)
+    second = archive_runtime.run_once(archive_engine, settings, config)
+    assert first == {"exported": 1, "failed": 1}
+    assert second == {"exported": 0, "failed": 1}
+    assert called.count(healthy) == 1 and called.count(broken) == 2

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from ai_act.audit import GENESIS, AuditError, AuditEvent, lock_system, read_events, verify_chain
 from ai_act.dataset import canonical, digest
 from ai_act.db import ArchiveBatch, DomainEvent
-from ai_act.object_store import ObjectStore, bytes_digest
+from ai_act.object_store import ObjectReader, ObjectStore, bytes_digest
 from ai_act.signatures import (
     AuditBundle,
     SignedCheckpoint,
@@ -185,7 +185,7 @@ def archive_system(
 
 
 def recover_exports(
-    originals: ObjectStore,
+    originals: ObjectReader,
     trust: TrustStore,
     frontier: SignedCheckpoint,
     system_id: UUID,

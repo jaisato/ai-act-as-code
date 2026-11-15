@@ -103,11 +103,11 @@ def main() -> None:
         print(canonical(archive_single(args.system_id)).decode(), end="")
     elif args.command == "archive-recover":
         from ai_act.archival import recover_exports, save_recovery
-        from ai_act.archive_runtime import ArchiveSettings
+        from ai_act.archive_runtime import RecoverySettings
         from ai_act.settings import Settings
 
-        config = ArchiveSettings()
-        originals, _ = config.stores(Settings().environment)
+        config = RecoverySettings()
+        originals = config.reader(Settings().environment)
         trust = TrustStore.model_validate_json(config.trust_file.read_bytes())
         frontier = SignedCheckpoint.model_validate_json(args.frontier.read_bytes())
         events = recover_exports(originals, trust, frontier, args.system_id)

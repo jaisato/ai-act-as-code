@@ -24,10 +24,13 @@ def bytes_digest(body: bytes) -> str:
     return "sha256:" + hashlib.sha256(body).hexdigest()
 
 
-class ObjectStore(Protocol):
-    def put_once(self, key: str, body: bytes) -> None: ...
+class ObjectReader(Protocol):
     def get(self, key: str) -> bytes: ...
     def list_keys(self, prefix: str) -> list[str]: ...
+
+
+class ObjectStore(ObjectReader, Protocol):
+    def put_once(self, key: str, body: bytes) -> None: ...
 
 
 class Credentials(BaseModel):
@@ -36,7 +39,7 @@ class Credentials(BaseModel):
     secret_access_key: SecretStr
 
 
-class S3Store:
+class S3Reader:
     def __init__(
         self,
         endpoint: str,
@@ -97,6 +100,22 @@ class S3Store:
         except (BotoCoreError, ClientError):
             raise StoreError("object_store_read_failed") from None
 
+    def list_keys(self, prefix: str) -> list[str]:
+        result: list[str] = []
+        try:
+            for page in self.client.get_paginator("list_objects_v2").paginate(
+                Bucket=self.bucket,
+                Prefix=self._key(prefix),
+            ):
+                result.extend(item["Key"][len(self.prefix) :] for item in page.get("Contents", []))
+                if len(result) > 100000:
+                    raise StoreError("object_listing_limit")
+        except (BotoCoreError, ClientError):
+            raise StoreError("object_store_list_failed") from None
+        return sorted(result)
+
+
+class S3Store(S3Reader):
     def put_once(self, key: str, body: bytes) -> None:
         if len(body) > MAX_OBJECT_BYTES:
             raise StoreError("object_too_large")
@@ -122,20 +141,6 @@ class S3Store:
             raise StoreError("object_store_write_failed") from None
         if self.get(key) != body:
             raise StoreError("object_readback_mismatch")
-
-    def list_keys(self, prefix: str) -> list[str]:
-        result: list[str] = []
-        try:
-            for page in self.client.get_paginator("list_objects_v2").paginate(
-                Bucket=self.bucket,
-                Prefix=self._key(prefix),
-            ):
-                result.extend(item["Key"][len(self.prefix) :] for item in page.get("Contents", []))
-                if len(result) > 100000:
-                    raise StoreError("object_listing_limit")
-        except (BotoCoreError, ClientError):
-            raise StoreError("object_store_list_failed") from None
-        return sorted(result)
 
 
 def write_credentials(path: Path, access_key: str, secret_key: str) -> None:

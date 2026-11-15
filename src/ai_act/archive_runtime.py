@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from ai_act.archival import archive_system
 from ai_act.audit import AuditError
 from ai_act.db import ArchiveBatch, DomainEvent, engine_for
-from ai_act.object_store import S3Store
+from ai_act.object_store import S3Reader, S3Store
 from ai_act.retention import sufficient
 from ai_act.settings import Settings
 from ai_act.signatures import TrustStore, load_private
@@ -26,18 +26,30 @@ from ai_act.worker import heartbeat
 logger = logging.getLogger(__name__)
 
 
-class ArchiveSettings(BaseSettings):
+class RecoverySettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="AAC_ARCHIVE_", extra="ignore")
     endpoint: str = Field(default="", min_length=1)
     bucket: str = Field(default="", min_length=1)
     prefix: str = "originals/"
     credentials_file: Path = Path("/run/secrets/archive_credentials")
+    trust_file: Path = Path("/run/secrets/audit_trust")
+
+    def reader(self, environment: str) -> S3Reader:
+        return S3Reader(
+            self.endpoint,
+            self.bucket,
+            self.prefix,
+            self.credentials_file,
+            allow_http=environment in {"local", "test"},
+        )
+
+
+class ArchiveSettings(RecoverySettings):
     checkpoint_endpoint: str = Field(default="", min_length=1)
     checkpoint_bucket: str = Field(default="", min_length=1)
     checkpoint_prefix: str = "anchors/"
     checkpoint_credentials_file: Path = Path("/run/secrets/checkpoint_credentials")
     private_key_file: Path = Path("/run/secrets/audit_signing_key")
-    trust_file: Path = Path("/run/secrets/audit_trust")
     poll_seconds: float = Field(default=5, ge=1, le=30)
     minimum_retention_days: int = Field(default=365, ge=1, le=36500)
     retention_report_file: Path = Path("/run/secrets/archive_retention")
@@ -101,7 +113,7 @@ class ArchiveSettings(BaseSettings):
         )
 
 
-def run_once(engine: Engine, settings: Settings, archive: ArchiveSettings) -> int:
+def run_once(engine: Engine, settings: Settings, archive: ArchiveSettings) -> dict[str, int]:
     originals, checkpoints = archive.stores(settings.environment)
     private = load_private(archive.private_key_file)
     trust = TrustStore.model_validate_json(archive.trust_file.read_bytes())
@@ -124,13 +136,20 @@ def run_once(engine: Engine, settings: Settings, archive: ArchiveSettings) -> in
                 select(tails.c.system_id)
                 .outerjoin(verified, verified.c.system_id == tails.c.system_id)
                 .where(tails.c.tail > func.coalesce(verified.c.last, 0))
+                .order_by(tails.c.system_id)
             )
         )
-    count = 0
+    count, failures = 0, 0
     for system_id in systems:
-        if archive_system(engine, system_id, private, trust, originals, checkpoints):
-            count += 1
-    return count
+        try:
+            if archive_system(engine, system_id, private, trust, originals, checkpoints):
+                count += 1
+        except (AuditError, ValueError) as error:
+            failures += 1
+            logger.error(
+                "archive_system_failed system_id=%s type=%s", system_id, type(error).__name__
+            )
+    return {"exported": count, "failed": failures}
 
 
 def main() -> None:
@@ -143,7 +162,11 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO)
     while not stopped.is_set():
         try:
-            run_once(engine, settings, archive)
+            result = run_once(engine, settings, archive)
+            if result["exported"] or result["failed"]:
+                logger.info(
+                    "archive_cycle exported=%s failed=%s", result["exported"], result["failed"]
+                )
             heartbeat(engine, worker_id)
         except Exception as error:
             logger.error("archive_cycle_failed type=%s", type(error).__name__)
