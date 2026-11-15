@@ -28,3 +28,16 @@ FROM base AS runtime
 USER 10001:10001
 EXPOSE 8000
 CMD ["uvicorn", "ai_act.api:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-proxy-headers"]
+
+FROM base AS analytics
+RUN uv sync --frozen --no-dev --group analytics --no-editable
+RUN mkdir /warehouse && chown 10001:10001 /warehouse
+USER 10001:10001
+CMD ["aac", "project-audit", "--help"]
+
+FROM analytics AS analytics-test
+USER root
+RUN uv sync --frozen --group analytics --no-editable
+COPY tests/analytics ./tests/analytics
+USER 10001:10001
+CMD ["pytest", "tests/analytics", "-q", "-p", "no:cacheprovider"]

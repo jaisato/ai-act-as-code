@@ -6,7 +6,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
@@ -249,10 +249,20 @@ def archive_status(session: Session, system_id: UUID) -> dict[str, Any]:
         )
         or 0
     )
+    last_sequence = latest.last_sequence if latest else 0
+    oldest = session.scalar(
+        select(func.min(DomainEvent.occurred_at)).where(
+            DomainEvent.system_id == system_id, DomainEvent.system_seq > last_sequence
+        )
+    )
     return {
         "last_event_sequence": tail,
         "last_verified_sequence": latest.last_sequence if latest else 0,
         "unarchived_events": tail - (latest.last_sequence if latest else 0),
+        "oldest_unarchived_at": oldest,
+        "archive_lag_seconds": max(0, (datetime.now(UTC) - oldest).total_seconds())
+        if oldest
+        else 0,
         "verified_at": latest.verified_at if latest else None,
         "external_reverification_required": True,
     }

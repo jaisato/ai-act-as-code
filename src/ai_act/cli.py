@@ -16,6 +16,7 @@ from ai_act.contracts import (
 )
 from ai_act.dataset import canonical, manifest
 from ai_act.extraction import CVExtraction
+from ai_act.projection_contracts import ProjectionReport, RecoveredAudit
 from ai_act.signatures import AuditBundle, Checkpoint, SignedCheckpoint, TrustStore
 
 
@@ -35,6 +36,8 @@ def export_contracts(directory: Path) -> None:
         SignedCheckpoint,
         AuditBundle,
         TrustStore,
+        RecoveredAudit,
+        ProjectionReport,
     ):
         (directory / f"{contract.__name__}.v1.schema.json").write_text(
             json.dumps(contract.model_json_schema(), indent=2, sort_keys=True) + "\n"
@@ -69,12 +72,12 @@ def main() -> None:
     verify.add_argument("--system-id", type=UUID, required=True)
     archive = sub.add_parser("archive-once", help="Persist and deliver a signed archive batch")
     archive.add_argument("--system-id", type=UUID, required=True)
-    recovery = sub.add_parser(
+    recovery_parser = sub.add_parser(
         "archive-recover", help="Recover archived events against an external frontier"
     )
-    recovery.add_argument("--system-id", type=UUID, required=True)
-    recovery.add_argument("--frontier", type=Path, required=True)
-    recovery.add_argument("--output", type=Path, required=True)
+    recovery_parser.add_argument("--system-id", type=UUID, required=True)
+    recovery_parser.add_argument("--frontier", type=Path, required=True)
+    recovery_parser.add_argument("--output", type=Path, required=True)
     for command in ("r2-retention-inspect", "r2-retention-configure"):
         retention = sub.add_parser(
             command, help="Use separate Cloudflare configuration credentials"
@@ -85,9 +88,43 @@ def main() -> None:
         retention.add_argument("--days", type=int, default=365)
         retention.add_argument("--token-file", type=Path, required=True)
         retention.add_argument("--output", type=Path, required=True)
+    projection = sub.add_parser("project-audit", help="Build/rebuild isolated Iceberg analytics")
+    projection.add_argument("--input", type=Path, required=True)
+    projection.add_argument("--frontier", type=Path, required=True)
+    projection.add_argument("--trust-file", type=Path, required=True)
+    projection.add_argument("--system-id", type=UUID, required=True)
+    projection.add_argument("--warehouse", type=Path, required=True)
+    projection.add_argument("--rebuild", action="store_true")
+    projection.add_argument("--expire-before", help="ISO timestamp with timezone")
+    projection.add_argument("--report", type=Path, required=True)
+    projection.add_argument("--lineage", type=Path, required=True)
     args = parser.parse_args()
     if args.command == "contracts":
         export_contracts(args.output)
+    elif args.command == "project-audit":
+        from datetime import datetime
+
+        from ai_act.projection import project
+
+        if args.input.stat().st_size > 70 * 1024 * 1024:
+            raise SystemExit("recovery_input_too_large")
+        recovery = RecoveredAudit.model_validate_json(args.input.read_bytes())
+        frontier = SignedCheckpoint.model_validate_json(args.frontier.read_bytes())
+        trust = TrustStore.model_validate_json(args.trust_file.read_bytes())
+        projection_report, event = project(
+            args.warehouse,
+            recovery,
+            trust,
+            frontier,
+            args.system_id,
+            rebuild=args.rebuild,
+            expire_before=datetime.fromisoformat(args.expire_before)
+            if args.expire_before
+            else None,
+        )
+        args.report.write_bytes(canonical(projection_report.model_dump(mode="json")))
+        args.lineage.write_bytes(canonical(event))
+        print(canonical(projection_report.model_dump(mode="json")).decode(), end="")
     elif args.command == "dataset-manifest":
         print(canonical(manifest()).decode(), end="")
     elif args.command == "replay":

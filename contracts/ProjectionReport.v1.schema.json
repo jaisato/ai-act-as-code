@@ -1,0 +1,91 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "added_rows": {
+      "minimum": 0,
+      "title": "Added Rows",
+      "type": "integer"
+    },
+    "authoritative": {
+      "const": false,
+      "default": false,
+      "title": "Authoritative",
+      "type": "boolean"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "original_evidence_deleted": {
+      "const": false,
+      "default": false,
+      "title": "Original Evidence Deleted",
+      "type": "boolean"
+    },
+    "rebuilt": {
+      "title": "Rebuilt",
+      "type": "boolean"
+    },
+    "rows": {
+      "minimum": 1,
+      "title": "Rows",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "snapshot_id": {
+      "title": "Snapshot Id",
+      "type": "integer"
+    },
+    "source_checkpoint_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Source Checkpoint Digest",
+      "type": "string"
+    },
+    "source_last_sequence": {
+      "minimum": 1,
+      "title": "Source Last Sequence",
+      "type": "integer"
+    },
+    "system_id": {
+      "format": "uuid",
+      "title": "System Id",
+      "type": "string"
+    },
+    "table": {
+      "title": "Table",
+      "type": "string"
+    },
+    "tool_versions": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Tool Versions",
+      "type": "object"
+    },
+    "unchanged": {
+      "title": "Unchanged",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "system_id",
+    "source_checkpoint_digest",
+    "source_last_sequence",
+    "table",
+    "snapshot_id",
+    "rows",
+    "added_rows",
+    "rebuilt",
+    "unchanged",
+    "generated_at",
+    "tool_versions"
+  ],
+  "title": "ProjectionReport",
+  "type": "object"
+}

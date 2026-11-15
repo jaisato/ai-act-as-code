@@ -26,7 +26,7 @@ test: init
 smoke:
 	python3 scripts/smoke.py
 
-ci: lint test-unit test eval
+ci: lint test-unit test eval test-analytics
 
 eval:
 	python3 scripts/model_tool.py eval
@@ -47,3 +47,10 @@ up-archive: init
 	docker compose --profile archive build archiver
 	python3 scripts/init_archive_local.py
 	docker compose -f compose.yaml -f compose.override.yaml -f compose.archive.local.yaml --profile archive up --build --wait --wait-timeout 180
+
+.PHONY: test-analytics audit
+test-analytics:
+	python3 scripts/test_analytics.py
+
+audit:
+	python3 scripts/archive_smoke.py

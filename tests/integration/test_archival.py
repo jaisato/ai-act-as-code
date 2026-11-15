@@ -11,6 +11,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from ai_act.archival import (
+    archive_status,
     archive_system,
     deliver_batch,
     object_keys,
@@ -83,6 +84,9 @@ def test_checkpoint_outage_retries_same_persisted_bytes_without_lost_events(
         initial = batch.body
     with pytest.raises(StoreError, match="checkpoint_outage"):
         deliver_batch(archive_engine, batch_id, originals, FailingCheckpoint(checkpoints), trust)
+    with Session(engine) as session:
+        backlog = archive_status(session, system_id)
+        assert backlog["unarchived_events"] == 2 and backlog["archive_lag_seconds"] >= 0
     with Session(archive_engine) as session:
         batch = session.get(ArchiveBatch, batch_id)
         assert batch and batch.status == "pending" and batch.attempts == 1
@@ -96,6 +100,9 @@ def test_checkpoint_outage_retries_same_persisted_bytes_without_lost_events(
         assert batch.body == initial
     recovered = recover_exports(originals, trust, signed, system_id)
     assert len(recovered) == 2 and [event.body.sequence for event in recovered] == [1, 2]
+    with Session(engine) as session:
+        complete = archive_status(session, system_id)
+        assert complete["unarchived_events"] == complete["archive_lag_seconds"] == 0
 
 
 def test_concurrent_preparation_produces_one_durable_signature(

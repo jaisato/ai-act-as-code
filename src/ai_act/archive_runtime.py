@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from ai_act.archival import archive_system
 from ai_act.audit import AuditError
 from ai_act.db import ArchiveBatch, DomainEvent, engine_for
-from ai_act.object_store import S3Reader, S3Store
+from ai_act.object_store import Credentials, S3Reader, S3Store
 from ai_act.retention import sufficient
 from ai_act.settings import Settings
 from ai_act.signatures import TrustStore, load_private
@@ -89,10 +89,18 @@ class ArchiveSettings(RecoverySettings):
     def stores(self, environment: str) -> tuple[S3Store, S3Store]:
         if environment == "production":
             self.verify_retention()
+            try:
+                writer = Credentials.model_validate_json(self.credentials_file.read_bytes())
+                anchor_writer = Credentials.model_validate_json(
+                    self.checkpoint_credentials_file.read_bytes()
+                )
+            except (OSError, ValueError):
+                raise AuditError("production_store_credentials_unavailable") from None
+            if writer.access_key_id == anchor_writer.access_key_id:
+                raise AuditError("production_checkpoints_require_separate_bucket_and_credentials")
         if environment == "production" and (
             self.bucket == self.checkpoint_bucket
             or self.credentials_file == self.checkpoint_credentials_file
-            or self.credentials_file.read_bytes() == self.checkpoint_credentials_file.read_bytes()
         ):
             raise AuditError("production_checkpoints_require_separate_bucket_and_credentials")
         return (

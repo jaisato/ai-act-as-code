@@ -1,0 +1,30 @@
+{
+  "artifacts": [
+    {
+      "path": "native-docker-drill.json",
+      "sha256": "e8b0f554db080ef68cccf4839c22001ff4787c38c84ca22bb5fc7bb3e4dd0670"
+    },
+    {
+      "path": "openlineage.json",
+      "sha256": "f2e327cd83c6e83378d026e3664343dfb131499b021915ca473b800f8891efa7"
+    },
+    {
+      "path": "runtime-dependency-audit.json",
+      "sha256": "25b7b74ce25e7996a5547af39dff9f18788c0526e3fda740bb7268aa6d8482d3"
+    }
+  ],
+  "limitations": [
+    "Local object store is a native S3 fixture, not Cloudflare R2.",
+    "Checksums document these reports; they do not establish independent signed custody.",
+    "Real R2 retention/off-host verification requires supplied destination access."
+  ],
+  "off_host_custody_verified": false,
+  "remote_r2_verified": false,
+  "schema_version": 1,
+  "scope": "native_docker_local_verification",
+  "tests": {
+    "iceberg": 8,
+    "postgres_and_s3": 34,
+    "unit": 52
+  }
+}
