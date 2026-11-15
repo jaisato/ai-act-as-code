@@ -154,6 +154,25 @@ def archive_system(
     # Recheck the current remote frontier before extending it. A ledger flag alone
     # must not authorize new exports if externally retained evidence disappeared.
     with Session(engine) as session:
+        ledger = list(
+            session.scalars(select(ArchiveBatch).where(ArchiveBatch.system_id == system_id))
+        )
+        known_originals, known_checkpoints = set(), set()
+        retained_originals, retained_checkpoints = set(), set()
+        for row in ledger:
+            signed = load_batch(row, trust, system_id).signed
+            original_key, anchor_key = object_keys(signed)
+            known_originals.add(original_key)
+            known_checkpoints.add(anchor_key)
+            if row.status == "verified":
+                retained_originals.add(original_key)
+                retained_checkpoints.add(anchor_key)
+        remote_originals = set(originals.list_keys(f"systems/{system_id}/batches/"))
+        remote_checkpoints = set(checkpoints.list_keys(f"systems/{system_id}/checkpoints/"))
+        if remote_originals - known_originals or remote_checkpoints - known_checkpoints:
+            raise AuditError("external_history_ahead_or_divergent_reconciliation_required")
+        if retained_originals - remote_originals or retained_checkpoints - remote_checkpoints:
+            raise AuditError("retained_archive_objects_missing")
         latest = session.scalar(
             select(ArchiveBatch)
             .where(ArchiveBatch.system_id == system_id, ArchiveBatch.status == "verified")
@@ -169,15 +188,6 @@ def archive_system(
             )
             if anchor != known.signed:
                 raise AuditError("remote_frontier_changed")
-        elif originals.list_keys(f"systems/{system_id}/batches/"):
-            # Losing the local outbox must not silently start a second signed history.
-            pending = session.scalar(
-                select(ArchiveBatch.batch_id).where(
-                    ArchiveBatch.system_id == system_id, ArchiveBatch.status == "pending"
-                )
-            )
-            if pending is None:
-                raise AuditError("external_history_exists_recovery_required")
     batch_id = prepare_batch(engine, system_id, private, trust)
     return (
         None if batch_id is None else deliver_batch(engine, batch_id, originals, checkpoints, trust)
