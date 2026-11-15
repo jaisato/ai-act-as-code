@@ -1,0 +1,101 @@
+{
+  "$defs": {
+    "AuditBody": {
+      "additionalProperties": false,
+      "properties": {
+        "actor": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Actor",
+          "type": "string"
+        },
+        "event_id": {
+          "format": "uuid",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Kind",
+          "type": "string"
+        },
+        "occurred_at": {
+          "format": "date-time",
+          "title": "Occurred At",
+          "type": "string"
+        },
+        "origin": {
+          "default": "native",
+          "enum": [
+            "native",
+            "legacy_backfill"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "payload": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+        },
+        "previous_hash": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Previous Hash",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sequence": {
+          "minimum": 1,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "system_id": {
+          "format": "uuid",
+          "title": "System Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_id",
+        "system_id",
+        "sequence",
+        "occurred_at",
+        "kind",
+        "actor",
+        "payload",
+        "previous_hash"
+      ],
+      "title": "AuditBody",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "body": {
+      "$ref": "#/$defs/AuditBody"
+    },
+    "event_hash": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Event Hash",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "body",
+    "event_hash"
+  ],
+  "title": "AuditEvent",
+  "type": "object"
+}

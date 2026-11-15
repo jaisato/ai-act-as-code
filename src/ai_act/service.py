@@ -7,8 +7,9 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from ai_act.audit import append_event
 from ai_act.contracts import SystemDescriptor
-from ai_act.db import DomainEvent, Job, System
+from ai_act.db import Job, System
 
 
 class ConflictError(Exception):
@@ -24,7 +25,7 @@ def fingerprint(payload: dict[str, Any]) -> str:
 def event(
     session: Session, system_id: UUID, kind: str, actor: str, payload: dict[str, Any]
 ) -> None:
-    session.add(DomainEvent(system_id=system_id, kind=kind, actor=actor, payload=payload))
+    append_event(session, system_id, kind, actor, payload)
 
 
 def register_system(
@@ -47,7 +48,13 @@ def register_system(
         .returning(System.id)
     )
     if system_id is not None:
-        event(session, system_id, "system_registered", actor, {"descriptor_digest": digest})
+        event(
+            session,
+            system_id,
+            "system_registered",
+            actor,
+            {"descriptor_digest": digest, "descriptor": payload},
+        )
         system = session.get(System, system_id)
         assert system is not None  # noqa: S101 - inserted in this transaction
         return system, False
@@ -92,7 +99,7 @@ def enqueue_job(
             system_id,
             "snapshot_requested" if kind == "system_snapshot" else "assessment_requested",
             actor,
-            {"job_id": str(job_id), "input_digest": digest},
+            {"job_id": str(job_id), "input_digest": digest, "kind": kind, "input": payload},
         )
         job = session.get(Job, job_id)
         assert job is not None  # noqa: S101 - inserted in this transaction

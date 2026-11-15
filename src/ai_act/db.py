@@ -11,6 +11,7 @@ from sqlalchemy import (
     Integer,
     MetaData,
     String,
+    Text,
     UniqueConstraint,
     create_engine,
     func,
@@ -22,7 +23,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from ai_act.settings import Settings
 
-SCHEMA_REVISION = "0002_assessments"
+SCHEMA_REVISION = "0003_audit_chain"
 
 
 class Base(DeclarativeBase):
@@ -81,12 +82,22 @@ class Job(Base):
 
 
 class DomainEvent(Base):
-    """Atomic foundation events. Chaining/signing/archival are phase 3, not implemented yet."""
+    """Append-only per-system canonical hash chain, enforced by an insert trigger."""
 
     __tablename__ = "domain_events"
+    __table_args__ = (
+        UniqueConstraint("system_id", "system_seq", name="uq_audit_system_sequence"),
+        CheckConstraint("system_seq > 0", name="ck_audit_sequence"),
+        CheckConstraint("octet_length(canonical_record) <= 262144", name="ck_audit_size"),
+    )
     event_no: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     event_id: Mapped[UUID] = mapped_column(unique=True, default=uuid4)
     system_id: Mapped[UUID] = mapped_column(ForeignKey("app.systems.id"))
+    system_seq: Mapped[int] = mapped_column(BigInteger)
+    previous_hash: Mapped[str] = mapped_column(String(71))
+    event_hash: Mapped[str] = mapped_column(String(71))
+    origin: Mapped[str] = mapped_column(String(20))
+    canonical_record: Mapped[str] = mapped_column(Text)
     kind: Mapped[str] = mapped_column(String(80))
     actor: Mapped[str] = mapped_column(String(100))
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB)

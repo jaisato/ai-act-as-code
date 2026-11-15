@@ -46,7 +46,8 @@ payloads return 409. No public write endpoint or model invocation exists.
 Jobs use PostgreSQL row locks, expiring leases, fencing tokens and bounded retries.
 An expired worker cannot renew or finish a lease taken over by another worker.
 Runtime cannot create schema objects, modify migrations or rewrite foundation
-events. Hash chains, signatures and external archival are **pending phase 3**.
+events. Phase 3 adds per-system chains and signed checkpoints; external archival
+and analytics integration are tracked in `docs/progress.md`.
 
 ## Development and verification
 

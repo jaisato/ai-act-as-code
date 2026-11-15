@@ -1,0 +1,70 @@
+{
+  "$defs": {
+    "TrustKey": {
+      "additionalProperties": false,
+      "properties": {
+        "public_hex": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Public Hex",
+          "type": "string"
+        },
+        "revoked": {
+          "default": false,
+          "title": "Revoked",
+          "type": "boolean"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "valid_from": {
+          "format": "date-time",
+          "title": "Valid From",
+          "type": "string"
+        },
+        "valid_until": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Valid Until"
+        }
+      },
+      "required": [
+        "public_hex",
+        "valid_from"
+      ],
+      "title": "TrustKey",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "keys": {
+      "additionalProperties": {
+        "$ref": "#/$defs/TrustKey"
+      },
+      "title": "Keys",
+      "type": "object"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "keys"
+  ],
+  "title": "TrustStore",
+  "type": "object"
+}
