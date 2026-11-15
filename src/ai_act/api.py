@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from starlette.responses import Response as StarletteResponse
 
 from ai_act.assessment import AssessmentRequest, frozen_input
+from ai_act.audit import read_events
 from ai_act.auth import Principal, current_principal, load_credentials, require_operator
 from ai_act.classifier import load_model
 from ai_act.contracts import Contract, SystemDescriptor
@@ -153,6 +154,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/v1/dataset")
     def dataset_metadata(principal: Reader) -> dict[str, Any]:
         return manifest()
+
+    @app.get("/v1/systems/{system_id}/audit")
+    def audit_events(
+        system_id: UUID,
+        principal: Reader,
+        after: Annotated[int, Query(ge=0)] = 0,
+        limit: Annotated[int, Query(ge=1, le=256)] = 100,
+    ) -> dict[str, Any]:
+        with Session(engine) as session:
+            if session.get(System, system_id) is None:
+                raise HTTPException(404, "system_not_found")
+            records = read_events(session, system_id, after, limit)
+        return {
+            "events": [item.model_dump(mode="json") for item in records],
+            "independently_anchored": False,
+        }
 
     @app.get("/v1/model")
     def model_metadata(principal: Reader) -> dict[str, Any]:

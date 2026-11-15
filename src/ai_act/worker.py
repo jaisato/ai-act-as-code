@@ -124,7 +124,7 @@ def complete_job(engine: Engine, lease: Lease, result: dict[str, Any]) -> bool:
             lease.system_id,
             job_event(lease, "completed"),
             "worker",
-            {"job_id": str(lease.job_id)},
+            {"job_id": str(lease.job_id), "result": result},
         )
         return True
 
@@ -156,7 +156,7 @@ def fail_job(
                 lease.system_id,
                 job_event(lease, "failed"),
                 "worker",
-                {"job_id": str(lease.job_id)},
+                {"job_id": str(lease.job_id), "error_code": code, "attempt": lease.attempt},
             )
         return changed is not None
 
