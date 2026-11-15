@@ -80,9 +80,13 @@ Switch only the archivist's private key. Pending outbox batches keep their origi
 signed bytes and require historical public trust for retry. Revoking a key blocks
 verification, including pending batches; handle compromised history explicitly.
 
-Storage outage or failed read-back leaves the batch pending. Once storage recovers,
-other healthy systems continue exporting; per-system failures and cycle counts
+Storage outage or failed read-back leaves the batch pending. Other healthy systems
+continue exporting; per-system failures and cycle counts
 are logged separately without private error content. Once storage recovers,
 retry the exact outbox record. Never delete history to clear an error. A detected
 fork, changed object or lost local ledger requires investigation/recovery against
 externally held checkpoints. R2 administrator-removable retention is not strict WORM.
+Before signing, the archivist compares the complete remote object/checkpoint key
+sets with its local outbox, including known pending writes. Unknown remote history
+or missing verified objects blocks extension. After a partial PostgreSQL rollback,
+reconcile against external checkpoints rather than signing overlapping ranges.

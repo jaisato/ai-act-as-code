@@ -240,3 +240,44 @@ def test_one_broken_system_does_not_starve_healthy_archival(
     assert first == {"exported": 1, "failed": 1}
     assert second == {"exported": 0, "failed": 1}
     assert called.count(healthy) == 1 and called.count(broken) == 2
+
+
+def test_partially_rolled_back_ledger_cannot_resign_remote_ranges(
+    engine: Engine,
+    archive_engine: Engine,
+    settings: Settings,
+) -> None:
+    system_id, private, trust = signed_setup(engine)
+    originals, checkpoints = ArchiveSettings().stores("test")
+    assert archive_system(archive_engine, system_id, private, trust, originals, checkpoints)
+    with Session(engine) as session, session.begin():
+        append_event(session, system_id, "later_fixture", "test", {})
+    external_frontier = archive_system(
+        archive_engine, system_id, private, trust, originals, checkpoints
+    )
+    assert external_frontier
+    original_keys = originals.list_keys(f"systems/{system_id}/batches/")
+    checkpoint_keys = checkpoints.list_keys(f"systems/{system_id}/checkpoints/")
+    owner = engine_for(
+        settings.model_copy(
+            update={
+                "db_user": "aac_migrator",
+                "db_password_file": Path("/run/secrets/db_migrator_password"),
+            }
+        )
+    )
+    with owner.begin() as connection:
+        connection.execute(
+            text("DELETE FROM app.archive_batches WHERE system_id=:id AND first_sequence=3"),
+            {"id": system_id},
+        )
+    with Session(engine) as session, session.begin():
+        append_event(session, system_id, "after_restore_fixture", "test", {})
+    with pytest.raises(AuditError, match="external_history_ahead"):
+        archive_system(archive_engine, system_id, private, trust, originals, checkpoints)
+    assert originals.list_keys(f"systems/{system_id}/batches/") == original_keys
+    assert checkpoints.list_keys(f"systems/{system_id}/checkpoints/") == checkpoint_keys
+    assert len(recover_exports(originals, trust, external_frontier, system_id)) == 3
+    with Session(archive_engine) as session:
+        assert len(list(session.scalars(select(ArchiveBatch)))) == 1
+    owner.dispose()
