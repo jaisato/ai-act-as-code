@@ -1,0 +1,49 @@
+# Native local S3 fixture, separate volumes/buckets; not a Cloudflare R2 claim.
+x-local-store-env: &local-store-env
+  AAC_ARCHIVE_ENDPOINT: http://archive-store:9000
+  AAC_ARCHIVE_BUCKET: aac-originals
+  AAC_ARCHIVE_CHECKPOINT_ENDPOINT: http://archive-store:9000
+  AAC_ARCHIVE_CHECKPOINT_BUCKET: aac-checkpoints
+
+services:
+  archive-store:
+    image: cgr.dev/chainguard/minio@sha256:18c8fa28697b25e0f34c6faae171079e88a03efb8e76a21d3b5d07b4e3cbef3e
+    profiles: [archive]
+    command: [server, /data, --address, ':9000', --console-address, ':9001']
+    environment:
+      MINIO_ROOT_USER_FILE: /run/secrets/store_access_key
+      MINIO_ROOT_PASSWORD_FILE: /run/secrets/store_secret_key
+    secrets: [store_access_key, store_secret_key]
+    volumes: [archive-store:/data]
+    networks: [backend]
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+  archive-init:
+    image: ${AAC_IMAGE:-ai-act-as-code:dev}
+    profiles: [archive]
+    command: [python, -m, ai_act.dev_store_init]
+    environment: *local-store-env
+    secrets: [archive_credentials, checkpoint_credentials]
+    networks: [backend]
+    read_only: true
+    depends_on:
+      archive-store: {condition: service_started}
+  archiver:
+    environment: *local-store-env
+    depends_on:
+      archive-init: {condition: service_completed_successfully}
+  tester:
+    environment: *local-store-env
+    secrets: [archive_credentials, checkpoint_credentials, audit_trust]
+
+volumes:
+  archive-store:
+
+secrets:
+  store_access_key:
+    file: ${AAC_ARCHIVE_SECRETS_DIR:-./.local/archive}/store-access-key
+  store_secret_key:
+    file: ${AAC_ARCHIVE_SECRETS_DIR:-./.local/archive}/store-secret-key

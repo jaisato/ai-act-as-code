@@ -23,7 +23,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from ai_act.settings import Settings
 
-SCHEMA_REVISION = "0003_audit_chain"
+SCHEMA_REVISION = "0004_archival"
 
 
 class Base(DeclarativeBase):
@@ -110,6 +110,28 @@ class WorkerHeartbeat(Base):
     __tablename__ = "worker_heartbeats"
     worker_id: Mapped[UUID] = mapped_column(primary_key=True)
     observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ArchiveBatch(Base):
+    __tablename__ = "archive_batches"
+    __table_args__ = (
+        UniqueConstraint("system_id", "first_sequence", name="uq_archive_start"),
+        CheckConstraint("status IN ('pending','verified')", name="ck_archive_status"),
+        CheckConstraint(
+            "first_sequence > 0 AND last_sequence >= first_sequence", name="ck_archive_range"
+        ),
+    )
+    batch_id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    system_id: Mapped[UUID] = mapped_column(ForeignKey("app.systems.id"))
+    first_sequence: Mapped[int] = mapped_column(BigInteger)
+    last_sequence: Mapped[int] = mapped_column(BigInteger)
+    body: Mapped[str] = mapped_column(Text)
+    body_digest: Mapped[str] = mapped_column(String(71))
+    status: Mapped[str] = mapped_column(String(20))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    last_error: Mapped[str | None] = mapped_column(String(80))
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 def engine_for(settings: Settings) -> Engine:

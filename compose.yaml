@@ -50,6 +50,14 @@ services:
       driver: json-file
       options: {max-size: "5m", max-file: "3"}
 
+  bootstrap:
+    <<: *application
+    command: [python, -m, ai_act.bootstrap]
+    restart: "no"
+    secrets: [db_admin_password, db_archiver_password]
+    depends_on:
+      db: {condition: service_healthy}
+
   migrator:
     <<: *application
     command: [alembic, upgrade, head]
@@ -62,6 +70,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      bootstrap:
+        condition: service_completed_successfully
 
   api:
     <<: *application
@@ -94,7 +104,7 @@ services:
     environment:
       <<: *runtime-env
       AAC_ENVIRONMENT: test
-    secrets: [db_runtime_password, db_migrator_password, principals]
+    secrets: [db_runtime_password, db_migrator_password, db_archiver_password, principals]
     restart: "no"
 
   trainer:
@@ -104,6 +114,30 @@ services:
     profiles: [tools]
     restart: "no"
 
+  archiver:
+    <<: *application
+    profiles: [archive]
+    command: [python, -m, ai_act.archive_runtime]
+    environment:
+      <<: *runtime-env
+      AAC_DB_USER: aac_archiver
+      AAC_DB_PASSWORD_FILE: /run/secrets/db_archiver_password
+      AAC_WORKER_STATE_FILE: /tmp/aac-archiver-id
+      AAC_ARCHIVE_ENDPOINT: ${AAC_ARCHIVE_ENDPOINT:-}
+      AAC_ARCHIVE_BUCKET: ${AAC_ARCHIVE_BUCKET:-}
+      AAC_ARCHIVE_PREFIX: ${AAC_ARCHIVE_PREFIX:-originals/}
+      AAC_ARCHIVE_CHECKPOINT_ENDPOINT: ${AAC_ARCHIVE_CHECKPOINT_ENDPOINT:-}
+      AAC_ARCHIVE_CHECKPOINT_BUCKET: ${AAC_ARCHIVE_CHECKPOINT_BUCKET:-}
+      AAC_ARCHIVE_CHECKPOINT_PREFIX: ${AAC_ARCHIVE_CHECKPOINT_PREFIX:-anchors/}
+    secrets: [db_archiver_password, audit_signing_key, audit_trust, archive_credentials, checkpoint_credentials]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, -m, ai_act.health]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
 secrets:
   db_admin_password:
     file: ${AAC_SECRETS_DIR:-./.local/secrets}/db_admin_password
@@ -111,8 +145,18 @@ secrets:
     file: ${AAC_SECRETS_DIR:-./.local/secrets}/db_migrator_password
   db_runtime_password:
     file: ${AAC_SECRETS_DIR:-./.local/secrets}/db_runtime_password
+  db_archiver_password:
+    file: ${AAC_SECRETS_DIR:-./.local/secrets}/db_archiver_password
   principals:
     file: ${AAC_SECRETS_DIR:-./.local/secrets}/principals.json
+  audit_signing_key:
+    file: ${AAC_ARCHIVE_SECRETS_DIR:-./.local/archive}/signing-key
+  audit_trust:
+    file: ${AAC_ARCHIVE_SECRETS_DIR:-./.local/archive}/trust.json
+  archive_credentials:
+    file: ${AAC_ARCHIVE_SECRETS_DIR:-./.local/archive}/archive-credentials.json
+  checkpoint_credentials:
+    file: ${AAC_ARCHIVE_SECRETS_DIR:-./.local/archive}/checkpoint-credentials.json
 
 volumes:
   pgdata:

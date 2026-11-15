@@ -21,6 +21,11 @@ def initialize(directory: Path) -> None:
             all((directory / "secrets" / name).is_file() for name in expected)
             and (directory / "api-tokens.json").is_file()
         ):
+            path = directory / "secrets/db_archiver_password"
+            if not path.exists():
+                descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o444)
+                with os.fdopen(descriptor, "w") as file:
+                    file.write(secrets.token_urlsafe(32) + "\n")
             print(f"Existing credentials preserved in {directory}")
             return
         raise SystemExit(
@@ -36,6 +41,9 @@ def initialize(directory: Path) -> None:
             path.write_text(secrets.token_urlsafe(32) + "\n")
             # Parent is private. Readable inside non-root Docker secret bind mounts.
             path.chmod(0o444)
+        path = root / "secrets/db_archiver_password"
+        path.write_text(secrets.token_urlsafe(32) + "\n")
+        path.chmod(0o444)
         tokens = {role: secrets.token_urlsafe(32) for role in ("operator", "reviewer", "auditor")}
         principals = {
             "schema_version": 1,

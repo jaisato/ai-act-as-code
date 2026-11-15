@@ -19,6 +19,7 @@ dependencies = [
   "jinja2>=3.1.6,<4",
   "httpx2>=2.16,<3",
   "cryptography>=46,<51",
+  "boto3>=1.40,<2",
 ]
 
 [project.scripts]
@@ -53,4 +54,8 @@ packages = ["ai_act"]
 
 [[tool.mypy.overrides]]
 module = ["sklearn.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["boto3.*", "botocore.*"]
 ignore_missing_imports = true

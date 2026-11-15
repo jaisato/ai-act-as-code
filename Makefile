@@ -41,3 +41,9 @@ up-inference: init
 
 eval-live:
 	docker compose --env-file .local/inference/runtime.env -f compose.yaml -f compose.override.yaml -f compose.inference.yaml exec -T worker aac eval-live --split test --limit 24
+
+.PHONY: up-archive
+up-archive: init
+	docker compose --profile archive build archiver
+	python3 scripts/init_archive_local.py
+	docker compose -f compose.yaml -f compose.override.yaml -f compose.archive.local.yaml --profile archive up --build --wait --wait-timeout 180
