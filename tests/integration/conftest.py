@@ -45,6 +45,11 @@ def engine(settings: Settings) -> Iterator[Engine]:
     runtime = engine_for(settings)
     yield runtime
     runtime.dispose()
+    with owner.begin() as connection:
+        connection.execute(
+            text("TRUNCATE app.domain_events, app.jobs, app.systems, app.worker_heartbeats CASCADE")
+        )
+    owner.dispose()
 
 
 @pytest.fixture

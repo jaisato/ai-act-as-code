@@ -144,6 +144,13 @@ docker compose --env-file .local/inference/runtime.env -f compose.yaml -f compos
 
 ## Production boundary
 
+Phase-3 archive runtime: `make up-archive` starts a separated signer/archivist and
+private native S3 fixture. It persists signed batches before writing, requires
+create-only writes and exact read-back, then publishes separate checkpoints.
+See [archive operations](docs/archive-operations.md). This tests the S3 adapter,
+not Cloudflare retention; real R2 access is still pending. Production requires
+separate checkpoint credentials and recent 365-day retention inspections.
+
 `compose.yaml` is the common native Docker definition. `compose.override.yaml`
 adds only a loopback local port. Production uses an explicit overlay and the
 same built application image, selected by immutable digest:

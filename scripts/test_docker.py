@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from contextlib import suppress
 from pathlib import Path
 from uuid import uuid4
@@ -36,6 +37,10 @@ def main() -> None:
         "compose.yaml",
         "-f",
         "compose.override.yaml",
+        "-f",
+        "compose.archive.local.yaml",
+        "--profile",
+        "archive",
     ]
 
     def run(*args: str) -> subprocess.CompletedProcess[str]:
@@ -67,7 +72,7 @@ def main() -> None:
             capture_output=True,
         )
         production = json.loads(rendered.stdout)["services"]
-        for name in ("api", "worker", "migrator"):
+        for name in ("api", "worker", "migrator", "bootstrap"):
             if (
                 production[name].get("ports")
                 or production[name].get("build")
@@ -83,10 +88,16 @@ def main() -> None:
             flush=True,
         )
         print(f"Starting isolated PostgreSQL/API/worker stack: {project}", flush=True)
+        run("build", "api", "tester")
+        subprocess.run(  # noqa: S603 - fixed local fixture script and explicit image
+            [sys.executable, "scripts/init_archive_local.py", "--image", env["AAC_IMAGE"]],
+            cwd=ROOT,
+            check=True,
+        )  # noqa: S603 - fixed native fixture preparation
         run("up", "--build", "--wait", "--wait-timeout", "180")
         port = run("port", "api", "8000").stdout.strip()
         exercise("http://" + port, ROOT / ".local/api-tokens.json")
-        run("stop", "worker")
+        run("stop", "worker", "archiver")
         print("Running real PostgreSQL integration tests with worker stopped.", flush=True)
         result = run("--profile", "test", "run", "--build", "--rm", "tester")
         print(
@@ -100,7 +111,7 @@ def main() -> None:
         exercise(
             "http://" + port,
             ROOT / ".local/api-tokens.json",
-            before_wait=lambda: run("start", "worker"),
+            before_wait=lambda: run("start", "worker", "archiver"),
         )
         print("A job queued while the worker was down completed after restart.", flush=True)
         print(json.dumps({"project": project, "postgres": "real", "result": "passed"}), flush=True)

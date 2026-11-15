@@ -1,6 +1,19 @@
 # Explicitly use -f compose.yaml -f compose.production.yaml (no local override).
 # Phase 7 adds the actual destination, Cloudflare identity and tunnel configuration.
 services:
+  archiver:
+    build: !reset null
+    image: ${AAC_REGISTRY_IMAGE:?Set registry image}@${AAC_IMAGE_DIGEST:?Set immutable sha256 digest}
+    environment:
+      AAC_ENVIRONMENT: production
+    secrets: [archive_retention, checkpoint_retention]
+    mem_limit: 512m
+    cpus: 1
+  bootstrap:
+    build: !reset null
+    image: ${AAC_REGISTRY_IMAGE:?Set registry image}@${AAC_IMAGE_DIGEST:?Set immutable sha256 digest}
+    mem_limit: 128m
+    cpus: 0.5
   api:
     build: !reset null
     image: ${AAC_REGISTRY_IMAGE:?Set registry image}@${AAC_IMAGE_DIGEST:?Set immutable sha256 digest}
@@ -25,3 +38,9 @@ services:
   db:
     mem_limit: 1g
     cpus: 1
+
+secrets:
+  archive_retention:
+    file: ${AAC_ARCHIVE_SECRETS_DIR:-./.local/archive}/archive-retention.json
+  checkpoint_retention:
+    file: ${AAC_ARCHIVE_SECRETS_DIR:-./.local/archive}/checkpoint-retention.json

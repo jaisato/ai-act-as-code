@@ -15,6 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.responses import Response as StarletteResponse
 
+from ai_act.archival import archive_status
 from ai_act.assessment import AssessmentRequest, frozen_input
 from ai_act.audit import read_events
 from ai_act.auth import Principal, current_principal, load_credentials, require_operator
@@ -170,6 +171,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "events": [item.model_dump(mode="json") for item in records],
             "independently_anchored": False,
         }
+
+    @app.get("/v1/systems/{system_id}/archive")
+    def get_archive_status(system_id: UUID, principal: Reader) -> dict[str, Any]:
+        with Session(engine) as session:
+            if session.get(System, system_id) is None:
+                raise HTTPException(404, "system_not_found")
+            return archive_status(session, system_id)
 
     @app.get("/v1/model")
     def model_metadata(principal: Reader) -> dict[str, Any]:

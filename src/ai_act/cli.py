@@ -67,6 +67,24 @@ def main() -> None:
     verify.add_argument("--trust-file", type=Path, required=True)
     verify.add_argument("--anchor", type=Path, required=True)
     verify.add_argument("--system-id", type=UUID, required=True)
+    archive = sub.add_parser("archive-once", help="Persist and deliver a signed archive batch")
+    archive.add_argument("--system-id", type=UUID, required=True)
+    recovery = sub.add_parser(
+        "archive-recover", help="Recover archived events against an external frontier"
+    )
+    recovery.add_argument("--system-id", type=UUID, required=True)
+    recovery.add_argument("--frontier", type=Path, required=True)
+    recovery.add_argument("--output", type=Path, required=True)
+    for command in ("r2-retention-inspect", "r2-retention-configure"):
+        retention = sub.add_parser(
+            command, help="Use separate Cloudflare configuration credentials"
+        )
+        retention.add_argument("--account-id", required=True)
+        retention.add_argument("--bucket", required=True)
+        retention.add_argument("--prefix", default="originals/")
+        retention.add_argument("--days", type=int, default=365)
+        retention.add_argument("--token-file", type=Path, required=True)
+        retention.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.command == "contracts":
         export_contracts(args.output)
@@ -79,6 +97,45 @@ def main() -> None:
 
         generate_key(args.private_file, args.trust_file)
         print("New audit key and public trust written; private material not displayed.")
+    elif args.command == "archive-once":
+        from ai_act.archive_runtime import archive_single
+
+        print(canonical(archive_single(args.system_id)).decode(), end="")
+    elif args.command == "archive-recover":
+        from ai_act.archival import recover_exports, save_recovery
+        from ai_act.archive_runtime import RecoverySettings
+        from ai_act.settings import Settings
+
+        config = RecoverySettings()
+        originals = config.reader(Settings().environment)
+        trust = TrustStore.model_validate_json(config.trust_file.read_bytes())
+        frontier = SignedCheckpoint.model_validate_json(args.frontier.read_bytes())
+        events = recover_exports(originals, trust, frontier, args.system_id)
+        save_recovery(args.output, events, frontier)
+        print(
+            canonical(
+                {
+                    "recovered_events": len(events),
+                    "through_sequence": frontier.checkpoint.last_sequence,
+                }
+            ).decode(),
+            end="",
+        )
+    elif args.command in {"r2-retention-inspect", "r2-retention-configure"}:
+        from ai_act.retention import r2_retention
+
+        report = r2_retention(
+            args.account_id,
+            args.bucket,
+            args.prefix,
+            args.days,
+            args.token_file,
+            configure=args.command == "r2-retention-configure",
+        )
+        args.output.write_bytes(canonical(report))
+        print("R2 retention inspection recorded; administrator-removable, not strict WORM.")
+        if not report["sufficient"]:
+            raise SystemExit(1)
     elif args.command == "audit-snapshot":
         from sqlalchemy.orm import Session
 
