@@ -21,6 +21,9 @@ from ai_act.dossier_cli import run as run_dossier
 from ai_act.evidence import EvidenceSeal, ReleaseEvidence
 from ai_act.extraction import CVExtraction
 from ai_act.projection_contracts import ProjectionReport, RecoveredAudit
+from ai_act.release_cli import COMMANDS as RELEASE_COMMANDS
+from ai_act.release_cli import register_commands as register_release
+from ai_act.release_cli import run as run_release
 from ai_act.review import ReviewRequest, ReviewView
 from ai_act.signatures import AuditBundle, Checkpoint, SignedCheckpoint, TrustStore
 
@@ -125,6 +128,7 @@ def main() -> None:
         default="synthetic_reference",
     )
     register_dossier(sub)
+    register_release(sub)
     args = parser.parse_args()
     if args.command == "contracts":
         export_contracts(args.output)
@@ -143,6 +147,8 @@ def main() -> None:
         print(canonical(review_report).decode(), end="")
         if not review_report["passed"]:
             raise SystemExit(1)
+    elif args.command in RELEASE_COMMANDS:
+        run_release(args)
     elif args.command in DOSSIER_COMMANDS:
         run_dossier(args)
     elif args.command == "project-audit":

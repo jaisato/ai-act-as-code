@@ -38,3 +38,5 @@ jobs:
         run: make test-analytics
       - name: Embedded C2PA PDF verification and altered bytes rejection
         run: make test-dossier
+      - name: OPA policy and signed release evidence gate
+        run: make test-policy
