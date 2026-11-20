@@ -9,7 +9,7 @@
 | 4 Fairness/robustness | verified on synthetic data | 417 reference identities, 36 fresh real-LLM pairs, fixed cohorts, bootstrap intervals and faulty-decision rejection. Post-review collection pending |
 | 5 Oversight/dossier/C2PA | pending | No generated dossier or certification |
 | 6 OPA release gate | pending | No release authorization implemented |
-| 7 Remote/portfolio | pending | Destination/access not supplied |
+| 7 Remote/portfolio | local recovery and portfolio verified | Encrypted PostgreSQL restore, static Docker demo and rollout runbook. Remote destination and approvals pending |
 
 This file records actual checks and limitations. The accepted scope is in plan.md.
 

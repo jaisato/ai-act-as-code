@@ -67,3 +67,9 @@ dossier:
 test-dossier:
 	docker build --target dossier-test -t ai-act-as-code:dossier-test .
 	docker run --rm --network none --read-only --cap-drop ALL --tmpfs /tmp:rw,noexec,nosuid,size=64m ai-act-as-code:dossier-test
+.PHONY: backup-tool restore-drill
+backup-tool:
+	docker build --target runtime -t ai-act-as-code:backup-tool .
+
+restore-drill:
+	python3 scripts/restore_drill.py
