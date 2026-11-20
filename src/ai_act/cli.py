@@ -117,11 +117,36 @@ def main() -> None:
     projection.add_argument("--expire-before", help="ISO timestamp with timezone")
     projection.add_argument("--report", type=Path, required=True)
     projection.add_argument("--lineage", type=Path, required=True)
+    reviews = sub.add_parser("eval-reviews", help="Compare paired audited human decisions")
+    reviews.add_argument("--input", type=Path, required=True)
+    reviews.add_argument("--anchor", type=Path, required=True)
+    reviews.add_argument("--trust-file", type=Path, required=True)
+    reviews.add_argument("--system-id", type=UUID, required=True)
+    reviews.add_argument(
+        "--source",
+        choices=["synthetic_reference", "inferagate_live"],
+        default="synthetic_reference",
+    )
     register_dossier(sub)
     register_release(sub)
     args = parser.parse_args()
     if args.command == "contracts":
         export_contracts(args.output)
+    elif args.command == "eval-reviews":
+        from ai_act.review_evaluation import evaluate_reviews
+
+        if args.input.stat().st_size > 70 * 1024 * 1024:
+            raise SystemExit("recovery_input_too_large")
+        review_report = evaluate_reviews(
+            RecoveredAudit.model_validate_json(args.input.read_bytes()),
+            TrustStore.model_validate_json(args.trust_file.read_bytes()),
+            SignedCheckpoint.model_validate_json(args.anchor.read_bytes()),
+            args.system_id,
+            args.source,
+        )
+        print(canonical(review_report).decode(), end="")
+        if not review_report["passed"]:
+            raise SystemExit(1)
     elif args.command in RELEASE_COMMANDS:
         run_release(args)
     elif args.command in DOSSIER_COMMANDS:

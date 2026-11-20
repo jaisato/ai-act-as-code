@@ -35,3 +35,17 @@ The real pilot uses `aac eval-live --split test --limit 36 --fresh`; add
 `--layout` for its paired repeat. Run `aac eval-layout` on the two JSON reports.
 See the [reports and checksums](evaluations/phase4/manifest.json) and the
 [Fairlearn metric definitions](https://fairlearn.org/main/user_guide/assessment/common_fairness_metrics.html).
+
+## Comparing actual reviewers with original proposals
+
+In the native trainer image, `aac eval-reviews` accepts a recovered audit
+chain, an independently held signed checkpoint, public checkpoint trust,
+an expected system and the inference source. It verifies the complete chain,
+binds each reviewed decision to its original result digest and uses the first
+resolution per holdout identity. It reports abstentions and repeated identities
+separately and compares the same scored cases before and after review. The same
+cohort-size rules apply to the paired subset, including language strata.
+
+The current integration fixtures exercise the comparison and rejection of a
+small sample. The required numbers of independent actual reviews have yet to
+be collected. No post-review fairness outcome is asserted.
