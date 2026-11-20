@@ -217,3 +217,25 @@ An identical retry returns the existing resolution. A stale digest or competing
 resolution returns 409. Human decisions and overrides have independent audit
 events in the same transaction as the review. The original result remains
 available via the job endpoint as the historical model proposal.
+
+## Technical dossier and PDF provenance
+
+Build the isolated native Docker tool with `make dossier`. Run `aac dossier-build`
+inside that image with a release subject, signed evidence index, local evidence
+files, public release trust and the project's C2PA certificate chain and key.
+The corresponding `--help` lists the file arguments. Each evidence file is named
+by its envelope UUID followed by `.bin` and resolved under the supplied directory.
+The evidence authority signs a release-scoped descriptor, control outcomes and
+evidence envelopes with `aac evidence-seal`. Keep its private key separate from
+the archived audit signer, the C2PA signer and the verifying tool.
+
+Generation checks the evidence signature, subject, freshness, references and
+artifact hashes before rendering the Annex IV working draft in JSON, HTML and PDF.
+Absent control results display as unavailable. The PDF carries an embedded C2PA
+manifest signed under explicit project trust and binds the JSON and HTML digests.
+`aac dossier-verify` checks that binding and the expected release using only the
+public trust root. Responsible reviewers still determine the validity of technical
+claims and standards applicability.
+
+`make test-dossier` exercises native PDF signing, validation and tampering in a
+network-disabled Docker container.

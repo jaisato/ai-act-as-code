@@ -15,6 +15,10 @@ from ai_act.contracts import (
     SystemDescriptor,
 )
 from ai_act.dataset import canonical, manifest
+from ai_act.dossier_cli import COMMANDS as DOSSIER_COMMANDS
+from ai_act.dossier_cli import register_commands as register_dossier
+from ai_act.dossier_cli import run as run_dossier
+from ai_act.evidence import EvidenceSeal, ReleaseEvidence
 from ai_act.extraction import CVExtraction
 from ai_act.projection_contracts import ProjectionReport, RecoveredAudit
 from ai_act.review import ReviewRequest, ReviewView
@@ -41,6 +45,8 @@ def export_contracts(directory: Path) -> None:
         ProjectionReport,
         ReviewRequest,
         ReviewView,
+        EvidenceSeal,
+        ReleaseEvidence,
     ):
         (directory / f"{contract.__name__}.v1.schema.json").write_text(
             json.dumps(contract.model_json_schema(), indent=2, sort_keys=True) + "\n"
@@ -108,9 +114,12 @@ def main() -> None:
     projection.add_argument("--expire-before", help="ISO timestamp with timezone")
     projection.add_argument("--report", type=Path, required=True)
     projection.add_argument("--lineage", type=Path, required=True)
+    register_dossier(sub)
     args = parser.parse_args()
     if args.command == "contracts":
         export_contracts(args.output)
+    elif args.command in DOSSIER_COMMANDS:
+        run_dossier(args)
     elif args.command == "project-audit":
         from datetime import datetime
 

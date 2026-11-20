@@ -1,0 +1,327 @@
+{
+  "$defs": {
+    "ControlResult": {
+      "additionalProperties": false,
+      "properties": {
+        "control_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_.:-]+$",
+          "title": "Control Id",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "reason": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "status": {
+          "$ref": "#/$defs/ControlStatus"
+        }
+      },
+      "required": [
+        "control_id",
+        "status",
+        "reason"
+      ],
+      "title": "ControlResult",
+      "type": "object"
+    },
+    "ControlStatus": {
+      "enum": [
+        "pass",
+        "fail",
+        "needs_review",
+        "not_applicable",
+        "unavailable"
+      ],
+      "title": "ControlStatus",
+      "type": "string"
+    },
+    "EvidenceEnvelope": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Artifact Digest",
+          "type": "string"
+        },
+        "artifact_locator": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Artifact Locator",
+          "type": "string"
+        },
+        "evidence_id": {
+          "format": "uuid",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/EvidenceKind"
+        },
+        "producer": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_.:-]+$",
+          "title": "Producer",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "subject": {
+          "$ref": "#/$defs/ReleaseManifest"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "producer",
+        "kind",
+        "generated_at",
+        "expires_at",
+        "subject",
+        "artifact_digest",
+        "artifact_locator"
+      ],
+      "title": "EvidenceEnvelope",
+      "type": "object"
+    },
+    "EvidenceKind": {
+      "enum": [
+        "test_report",
+        "dataset",
+        "model_card",
+        "lineage",
+        "audit_checkpoint",
+        "manual_review",
+        "source_snapshot",
+        "document"
+      ],
+      "title": "EvidenceKind",
+      "type": "string"
+    },
+    "ReleaseManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "dataset_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Dataset Digest",
+          "type": "string"
+        },
+        "git_commit": {
+          "pattern": "^[0-9a-f]{40}$",
+          "title": "Git Commit",
+          "type": "string"
+        },
+        "image_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Image Digest",
+          "type": "string"
+        },
+        "model_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Model Digest",
+          "type": "string"
+        },
+        "policy_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Policy Digest",
+          "type": "string"
+        },
+        "prompt_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Prompt Digest",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "source_digest": {
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "title": "Source Digest",
+          "type": "string"
+        },
+        "system_id": {
+          "format": "uuid",
+          "title": "System Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "system_id",
+        "git_commit",
+        "source_digest",
+        "image_digest",
+        "model_digest",
+        "dataset_digest",
+        "prompt_digest",
+        "policy_digest"
+      ],
+      "title": "ReleaseManifest",
+      "type": "object"
+    },
+    "SystemDescriptor": {
+      "additionalProperties": false,
+      "properties": {
+        "components": {
+          "items": {
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_.:-]+$",
+            "type": "string"
+          },
+          "maxItems": 30,
+          "minItems": 1,
+          "title": "Components",
+          "type": "array"
+        },
+        "control_ids": {
+          "items": {
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_.:-]+$",
+            "type": "string"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "title": "Control Ids",
+          "type": "array"
+        },
+        "intended_purpose": {
+          "maxLength": 4000,
+          "minLength": 10,
+          "title": "Intended Purpose",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "owner": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_.:-]+$",
+          "title": "Owner",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "synthetic_only": {
+          "const": true,
+          "default": true,
+          "title": "Synthetic Only",
+          "type": "boolean"
+        },
+        "version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_.:-]+$",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "intended_purpose",
+        "owner",
+        "version",
+        "components",
+        "control_ids"
+      ],
+      "title": "SystemDescriptor",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "controls": {
+      "items": {
+        "$ref": "#/$defs/ControlResult"
+      },
+      "maxItems": 100,
+      "title": "Controls",
+      "type": "array"
+    },
+    "descriptor": {
+      "$ref": "#/$defs/SystemDescriptor"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/EvidenceEnvelope"
+      },
+      "maxItems": 256,
+      "title": "Evidence",
+      "type": "array"
+    },
+    "pending_reviews": {
+      "minimum": 0,
+      "title": "Pending Reviews",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "scope": {
+      "enum": [
+        "local_synthetic",
+        "production"
+      ],
+      "title": "Scope",
+      "type": "string"
+    },
+    "subject": {
+      "$ref": "#/$defs/ReleaseManifest"
+    }
+  },
+  "required": [
+    "subject",
+    "descriptor",
+    "scope",
+    "pending_reviews",
+    "controls",
+    "evidence"
+  ],
+  "title": "ReleaseEvidence",
+  "type": "object"
+}
