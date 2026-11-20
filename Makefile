@@ -26,7 +26,7 @@ test: init
 smoke:
 	python3 scripts/smoke.py
 
-ci: lint test-unit test eval eval-quality test-analytics test-dossier
+ci: lint test-unit test eval eval-quality test-analytics test-dossier test-policy
 
 eval:
 	python3 scripts/model_tool.py eval
@@ -67,6 +67,14 @@ dossier:
 test-dossier:
 	docker build --target dossier-test -t ai-act-as-code:dossier-test .
 	docker run --rm --network none --read-only --cap-drop ALL --tmpfs /tmp:rw,noexec,nosuid,size=64m ai-act-as-code:dossier-test
+
+
+.PHONY: test-policy
+test-policy:
+	docker run --rm --network none --read-only --mount "type=bind,source=$(CURDIR)/policy,target=/policy,readonly" openpolicyagent/opa:1.10.1-static@sha256:e1f196b5316301785d5251543c9d0f3f6c83ce6ac23263b494730427fa80e248 test /policy
+	docker build --target release-test -t ai-act-as-code:release-test .
+	docker run --rm --network none --read-only --cap-drop ALL --tmpfs /tmp:rw,noexec,nosuid,size=64m ai-act-as-code:release-test
+
 .PHONY: backup-tool restore-drill
 backup-tool:
 	docker build --target runtime -t ai-act-as-code:backup-tool .

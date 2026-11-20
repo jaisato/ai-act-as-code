@@ -24,7 +24,9 @@ objects intact.
 
 The dossier binds the JSON and HTML to a PDF with embedded C2PA provenance.
 OPA checks the signed evidence and release identities before promotion.
-The verified local packet is denied for production. The remaining work is
+The verified local packet is denied for production. The source-bound local
+candidate result and the denial reasons are recorded in the
+[gate report](evaluations/operations/gate-local.json). The remaining work is
 external custody, a destination recovery exercise and completed human
 outcomes at the required cohort sizes.
 
