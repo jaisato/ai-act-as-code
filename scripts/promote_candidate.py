@@ -89,7 +89,15 @@ def main() -> None:
                 "--mount",
                 f"type=bind,source={bundle},target=/bundle,readonly",
                 "--mount",
-                f"type=bind,source={trust},target=/trust,readonly",
+                (
+                    f"type=bind,source={trust / 'evidence-trust.json'},"
+                    "target=/trust/evidence-trust.json,readonly"
+                ),
+                "--mount",
+                (
+                    f"type=bind,source={trust / 'c2pa-anchors.pem'},"
+                    "target=/trust/c2pa-anchors.pem,readonly"
+                ),
                 "--mount",
                 f"type=bind,source={path},target=/candidate.json,readonly",
                 TOOLS,
