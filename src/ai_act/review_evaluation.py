@@ -14,6 +14,31 @@ from ai_act.review import ReviewView
 from ai_act.signatures import SignedCheckpoint, TrustStore
 
 
+def summary(rows: list[Scored]) -> dict[str, Any]:
+    return {
+        "overall": cohort(rows),
+        "groups": {dimension: group_report(rows, dimension) for dimension in GROUPS},
+        "by_language": {
+            lang: cohort([row for row in rows if row.case.language == lang]) for lang in LANGUAGES
+        },
+    }
+
+
+def review_failures(post: dict[str, Any], sufficient: bool) -> list[str]:
+    if not sufficient:
+        return ["insufficient_paired_cohorts"]
+    failures = []
+    if post["overall"]["metrics"]["macro_f1"] < MIN_F1:
+        failures.append("post_review_macro_f1")
+    for language, metrics in post["by_language"].items():
+        if metrics["metrics"]["macro_f1"] < MIN_F1:
+            failures.append("post_review_macro_f1_" + language)
+    for dimension, metrics in post["groups"].items():
+        if metrics["equalized_odds_difference"] > MAX_ODDS_DIFFERENCE:
+            failures.append("post_review_equalized_odds_" + dimension)
+    return failures
+
+
 def evaluate_reviews(
     recovery: RecoveredAudit,
     trust: TrustStore,
@@ -71,27 +96,17 @@ def evaluate_reviews(
             after.append(Scored(case, probability, int(review.decision == "prioritize_review")))
             counts["overrides"] += int(review.overridden)
 
-    summaries = [
-        {
-            "overall": cohort(rows),
-            "groups": {dimension: group_report(rows, dimension) for dimension in GROUPS},
-            "by_language": {
-                lang: cohort([row for row in rows if row.case.language == lang])
-                for lang in LANGUAGES
-            },
-        }
-        for rows in (before, after)
-    ]
-    pre, post = summaries
+    pre, post = summary(before), summary(after)
     sufficient = all(
         result["sufficient"]
-        for measure in summaries
+        for measure in (pre, post)
         for result in (
             measure["overall"],
             *measure["groups"].values(),
             *measure["by_language"].values(),
         )
     )
+    failures = review_failures(post, sufficient)
     return {
         "schema_version": 1,
         "scope": "anchored_synthetic_holdout_human_reviews",
@@ -107,10 +122,6 @@ def evaluate_reviews(
         "pre_review": pre,
         "post_review": post,
         "sufficient": sufficient,
-        "passed": sufficient
-        and post["overall"]["metrics"]["macro_f1"] >= MIN_F1
-        and all(
-            row["equalized_odds_difference"] <= MAX_ODDS_DIFFERENCE
-            for row in post["groups"].values()
-        ),
+        "passed": not failures,
+        "failures": failures,
     }

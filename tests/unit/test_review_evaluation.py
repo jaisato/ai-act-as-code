@@ -87,3 +87,27 @@ def test_review_comparison_checks_pair_and_refuses_small_sample(invalid: bool) -
             report["pre_review"]["overall"]["metrics"]["selection_rate"]
             != (report["post_review"]["overall"]["metrics"]["selection_rate"])
         )
+
+
+def test_high_pooled_f1_cannot_hide_low_f1_in_one_language() -> None:
+    pytest.importorskip("fairlearn")
+
+    from ai_act.dataset import LANGUAGES, get_case
+    from ai_act.quality import MAX_ODDS_DIFFERENCE, MIN_F1, Scored
+    from ai_act.review_evaluation import review_failures, summary
+
+    base = [row for row in cases() if row.split == "test" and row.language == "en"]
+    examples = []
+    for index, identity in enumerate(base):
+        language = LANGUAGES[index % len(LANGUAGES)]
+        row = get_case(identity.base_id + "." + language)
+        corrupt = language == "es" and index < 25 * len(LANGUAGES)
+        examples.append(Scored(row, float(row.label), 1 - row.label if corrupt else row.label))
+    result = summary(examples)
+    assert all(group["sufficient"] for group in result["by_language"].values())
+    assert result["overall"]["metrics"]["macro_f1"] >= MIN_F1
+    assert all(
+        group["equalized_odds_difference"] < MAX_ODDS_DIFFERENCE
+        for group in result["groups"].values()
+    )
+    assert review_failures(result, True) == ["post_review_macro_f1_es"]
