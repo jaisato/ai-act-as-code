@@ -23,7 +23,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from ai_act.settings import Settings
 
-SCHEMA_REVISION = "0004_archival"
+SCHEMA_REVISION = "0005_human_review"
 
 
 class Base(DeclarativeBase):
@@ -132,6 +132,28 @@ class ArchiveBatch(Base):
     last_error: Mapped[str | None] = mapped_column(String(80))
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AssessmentReview(Base):
+    __tablename__ = "assessment_reviews"
+    __table_args__ = (
+        UniqueConstraint("reviewer", "request_key", name="uq_review_request"),
+        CheckConstraint(
+            "decision IN ('prioritize_review','standard_review','insufficient_evidence')",
+            name="ck_review_decision",
+        ),
+        CheckConstraint("char_length(reason) BETWEEN 10 AND 2000", name="ck_review_reason"),
+    )
+    job_id: Mapped[UUID] = mapped_column(ForeignKey("app.jobs.id"), primary_key=True)
+    reviewer: Mapped[str] = mapped_column(String(100))
+    request_key: Mapped[str] = mapped_column(String(128))
+    request_digest: Mapped[str] = mapped_column(String(71))
+    proposal_digest: Mapped[str] = mapped_column(String(71))
+    decision: Mapped[str] = mapped_column(String(24))
+    reason: Mapped[str] = mapped_column(Text)
+    reviewed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.clock_timestamp()
+    )
 
 
 def engine_for(settings: Settings) -> Engine:

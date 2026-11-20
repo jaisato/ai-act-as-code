@@ -18,11 +18,18 @@ from starlette.responses import Response as StarletteResponse
 from ai_act.archival import archive_status
 from ai_act.assessment import AssessmentRequest, frozen_input
 from ai_act.audit import read_events
-from ai_act.auth import Principal, current_principal, load_credentials, require_operator
+from ai_act.auth import (
+    Principal,
+    current_principal,
+    load_credentials,
+    require_operator,
+    require_reviewer,
+)
 from ai_act.classifier import load_model
 from ai_act.contracts import Contract, SystemDescriptor
-from ai_act.dataset import cases, get_case, manifest
-from ai_act.db import SCHEMA_REVISION, Job, System, engine_for
+from ai_act.dataset import cases, digest, get_case, manifest
+from ai_act.db import SCHEMA_REVISION, AssessmentReview, Job, System, engine_for
+from ai_act.review import ReviewRequest, ReviewView, resolve, review_view, succeeded_assessment
 from ai_act.service import ConflictError, enqueue_job, enqueue_snapshot, register_system
 from ai_act.settings import Settings
 
@@ -33,6 +40,7 @@ Key = Annotated[
 ]
 Reader = Annotated[Principal, Depends(current_principal)]
 Operator = Annotated[Principal, Depends(require_operator)]
+Reviewer = Annotated[Principal, Depends(require_reviewer)]
 
 
 class SystemView(Contract):
@@ -105,7 +113,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response = JSONResponse({"detail": "request_failed"}, status_code=500)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Cache-Control"] = "no-store"
-        if request.url.path != "/docs":
+        if request.url.path == "/review":
+            response.headers["Content-Security-Policy"] = (
+                "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; "
+                "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+            )
+        elif request.url.path != "/docs":
             response.headers["Content-Security-Policy"] = (
                 "default-src 'none'; style-src 'unsafe-inline'"
             )
@@ -292,5 +305,78 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if item is None:
                 raise HTTPException(404, "job_not_found")
             return job_view(item)
+
+    @app.get("/review", response_class=HTMLResponse, include_in_schema=False)
+    def review_page() -> str:
+        return (files("ai_act") / "templates/review.html").read_text()
+
+    @app.get("/review.js", include_in_schema=False)
+    def review_script() -> Response:
+        return Response(
+            (files("ai_act") / "templates/review.js").read_text(), media_type="text/javascript"
+        )
+
+    @app.get("/v1/reviews/queue")
+    def review_queue(
+        principal: Reviewer,
+        limit: Annotated[int, Query(ge=1, le=100)] = 50,
+        after: UUID | None = None,
+    ) -> list[dict[str, Any]]:
+        query = select(Job).where(
+            Job.kind == "cv_assessment",
+            Job.status == "succeeded",
+            Job.created_by != principal.subject,
+            ~select(AssessmentReview.job_id).where(AssessmentReview.job_id == Job.id).exists(),
+        )
+        if after is not None:
+            query = query.where(Job.id > after)
+        with Session(engine) as session:
+            return [
+                {
+                    "job_id": item.id,
+                    "system_id": item.system_id,
+                    "case_id": (item.result or {}).get("case_id"),
+                }
+                for item in session.scalars(query.order_by(Job.id).limit(limit))
+            ]
+
+    @app.get("/v1/assessments/{job_id}/review")
+    def get_review(job_id: UUID, principal: Reader) -> dict[str, Any]:
+        try:
+            with Session(engine) as session:
+                job = succeeded_assessment(session, job_id)
+                review = session.get(AssessmentReview, job_id)
+                if review and review.proposal_digest != digest(job.result):
+                    raise ConflictError("review_proposal_integrity_mismatch")
+                return {
+                    "proposal": job.result,
+                    "proposal_digest": digest(job.result),
+                    "status": "resolved" if review else "pending",
+                    "resolution": review_view(review, job) if review else None,
+                }
+        except KeyError:
+            raise HTTPException(404, "assessment_not_found") from None
+        except ConflictError as exc:
+            raise HTTPException(409, str(exc)) from None
+
+    @app.post("/v1/assessments/{job_id}/review", response_model=ReviewView, status_code=201)
+    def post_review(
+        job_id: UUID,
+        body: ReviewRequest,
+        response: Response,
+        principal: Reviewer,
+        key: Key,
+    ) -> ReviewView:
+        try:
+            with Session(engine) as session, session.begin():
+                result, replay = resolve(session, job_id, body, principal.subject, key)
+        except KeyError:
+            raise HTTPException(404, "assessment_not_found") from None
+        except ConflictError as exc:
+            raise HTTPException(409, str(exc)) from None
+        if replay:
+            response.status_code = 200
+            response.headers["Idempotent-Replayed"] = "true"
+        return result
 
     return app

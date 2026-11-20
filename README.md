@@ -200,3 +200,20 @@ Docker analytics image. Production promotes this separately tested analytics ima
 by immutable digest using `AAC_ANALYTICS_REGISTRY_IMAGE` / `AAC_ANALYTICS_IMAGE_DIGEST`.
 Audit signing and retention
 configuration credentials never reach the analytics service or application API.
+
+## Human review
+
+Open `/review` on the local application and use the reviewer token from the
+local credential bundle. The queue shows completed assessments awaiting a
+decision. Reviewers can inspect the synthetic CV, extraction citations,
+recommendation and numeric explanation. A resolution requires a reason.
+Tokens are kept in page memory for the current session.
+
+`GET /v1/assessments/{job_id}/review` returns a proposal and its digest.
+`POST /v1/assessments/{job_id}/review` requires the reviewer role, that digest,
+a decision, a reason and `Idempotency-Key`. The initiating operator cannot
+resolve their own assessment, including when assigned both roles.
+An identical retry returns the existing resolution. A stale digest or competing
+resolution returns 409. Human decisions and overrides have independent audit
+events in the same transaction as the review. The original result remains
+available via the job endpoint as the historical model proposal.
