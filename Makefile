@@ -26,7 +26,7 @@ test: init
 smoke:
 	python3 scripts/smoke.py
 
-ci: lint test-unit test eval eval-quality test-analytics
+ci: lint test-unit test eval eval-quality test-analytics test-dossier
 
 eval:
 	python3 scripts/model_tool.py eval
@@ -59,3 +59,11 @@ audit:
 eval-quality:
 	python3 scripts/model_tool.py eval-quality
 	python3 scripts/model_tool.py eval-quality --verify-faulty-fixture
+
+.PHONY: dossier test-dossier
+dossier:
+	docker build --target dossier -t ai-act-as-code:dossier .
+
+test-dossier:
+	docker build --target dossier-test -t ai-act-as-code:dossier-test .
+	docker run --rm --network none --read-only --cap-drop ALL --tmpfs /tmp:rw,noexec,nosuid,size=64m ai-act-as-code:dossier-test

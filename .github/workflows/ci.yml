@@ -34,3 +34,5 @@ jobs:
         run: make eval-quality
       - name: Real Iceberg projection without network or credentials
         run: make test-analytics
+      - name: Embedded C2PA PDF verification and altered bytes rejection
+        run: make test-dossier

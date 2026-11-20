@@ -41,3 +41,15 @@ RUN uv sync --frozen --group analytics --no-editable
 COPY tests/analytics ./tests/analytics
 USER 10001:10001
 CMD ["pytest", "tests/analytics", "-q", "-p", "no:cacheprovider"]
+
+FROM base AS dossier
+RUN uv sync --frozen --no-dev --group dossier --no-editable
+USER 10001:10001
+CMD ["aac", "dossier-build", "--help"]
+
+FROM dossier AS dossier-test
+USER root
+RUN uv sync --frozen --group dossier --no-editable
+COPY tests/dossier ./tests/dossier
+USER 10001:10001
+CMD ["pytest", "tests/dossier", "-q", "-p", "no:cacheprovider"]

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Technical dossier · AI Act as Code</title>
+<style>
+body{font:1rem/1.6 system-ui;color:#18283e;background:#f6f8fb;max-width:65rem;margin:2rem auto;padding:0 1.3rem}
+section{background:white;border:1px solid #dce5ef;padding:1rem 1.4rem;margin:1.2rem 0;border-radius:.55rem}
+code{overflow-wrap:anywhere}dt{font-weight:700}dd{margin-bottom:.5rem}a{color:#2658a9}
+</style></head>
+<body>
+<header>
+<h1>Technical dossier</h1>
+<p>Annex IV working draft for {{ doc.descriptor.name }} · {{ doc.descriptor.version }}</p>
+<p>{{ doc.descriptor.intended_purpose }}</p>
+<p>Synthetic data · {{ doc.pending_reviews }} pending reviews · Standards applicability pending</p>
+<p><a href="dossier.pdf">C2PA signed PDF</a> · <a href="dossier.json">Structured JSON</a></p>
+</header>
+<section><h2>Release identity</h2><dl>
+{% for key, value in doc.subject.items() if key != "schema_version" %}<dt>{{ key }}</dt><dd><code>{{ value }}</code></dd>{% endfor %}
+</dl></section>
+{% for section in doc.sections %}
+<section><h2>{{ section.title }}</h2>
+{% for row in section.rows %}
+<h3>{{ row.id }} · {{ row.status }}</h3><p>{{ row.reason }}</p>
+{% if row.citations %}<ul>{% for id in row.citations %}<li><a href="#e-{{ id }}">{{ id }}</a></li>{% endfor %}</ul>{% endif %}
+{% endfor %}
+</section>
+{% endfor %}
+{% if doc.measurements %}<section><h2>Measured results</h2>
+{% for item in doc.measurements %}<h3>{{ item.scope }}</h3><dl>
+{% for key, value in item.metrics.items() %}<dt>{{ key }}</dt><dd>{{ value }}</dd>{% endfor %}
+</dl><a href="#e-{{ item.evidence_id }}">{{ item.evidence_id }}</a>{% endfor %}
+</section>{% endif %}
+<section><h2>Evidence citations</h2><dl>
+{% for item in doc.evidence %}
+<dt id="e-{{ item.evidence_id }}">{{ item.kind }} · {{ item.evidence_id }}</dt>
+<dd>{{ item.producer }} · <code>{{ item.artifact_digest }}</code></dd>
+{% endfor %}
+</dl></section>
+</body></html>

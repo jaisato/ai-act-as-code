@@ -31,6 +31,10 @@ analytics = [
     "pyiceberg[pyarrow,sql-sqlite]>=0.11,<0.12",
 ]
 dev = ["pytest>=8.3,<10", "ruff>=0.11,<1", "mypy>=1.15,<2", "httpx2>=2.16,<3"]
+dossier = [
+    "c2pa-python>=0.38,<0.40",
+    "reportlab>=4,<5",
+]
 ml = [
     "fairlearn>=0.13,<0.15",
     "scikit-learn>=1.6,<2",
@@ -69,4 +73,8 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = ["pyarrow.*", "pyiceberg.*", "openlineage.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["c2pa.*", "reportlab.*"]
 ignore_missing_imports = true
