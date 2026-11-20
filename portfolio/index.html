@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Act as Code · Demostración técnica</title>
+<style>
+:root{color-scheme:light}body{font:1rem/1.55 system-ui,sans-serif;background:#f1f4f8;color:#14263c;max-width:66rem;margin:auto;padding:2rem}
+h1{font-size:clamp(2.6rem,8vw,5rem);letter-spacing:-.055em;line-height:1.05;margin:.4em 0}
+header{margin:5vh 0 2rem}.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}
+section,article{background:#fff;border:1px solid #dbe4ee;border-radius:.7rem;padding:1.25rem}section{margin-top:1rem}
+strong.metric{display:block;font-size:2.4rem;line-height:1.2;color:#145343}a{color:#124a9b}
+</style>
+</head>
+<body>
+<header>
+<p>PORTFOLIO DE INGENIERÍA · CV SINTÉTICOS</p>
+<h1>AI Act as Code</h1>
+<p>Una demostración de cómo conservar, revisar y verificar la evidencia de un sistema de IA.</p>
+</header>
+<div class="grid">
+<article><h2>Clasificador</h2><strong class="metric">1,00</strong><p>Macro‑F1 en 417 identidades de prueba del generador, a partir de los atributos de referencia.</p><a href="/evidence/reference.json">Informe del clasificador</a></article>
+<article><h2>Extracción real</h2><strong class="metric">36/36</strong><p>CV sintéticos evaluados mediante InferaGate. El F1 de extracción fue 1,00 en ambos formatos del piloto.</p><a href="/evidence/layout.json">Comparación de formatos</a></article>
+<article><h2>Auditoría</h2><strong class="metric">3/3</strong><p>Eventos recuperados en el ensayo local a partir de los lotes firmados. La reconstrucción de Iceberg conservó los originales.</p><a href="/evidence/archive.json">Informe de recuperación</a></article>
+</div>
+<section>
+<h2>De la propuesta a la decisión</h2>
+<ol>
+<li>InferaGate extrae los datos profesionales de un CV sintético y conserva citas.</li>
+<li>El clasificador puntúa la prioridad y una persona resuelve la revisión con un motivo.</li>
+<li>El sistema registra la propuesta, la decisión y sus versiones en una cadena verificable.</li>
+<li>El dossier reúne la evidencia. El manifiesto C2PA vincula el PDF con sus archivos JSON y HTML.</li>
+</ol>
+</section>
+<section lang="en">
+<h2>About this demo</h2>
+<p>This portfolio demonstrates synthetic evaluation, human review and verifiable evidence. These measurements apply to the synthetic sample and the local test environment.</p>
+</section>
+</body>
+</html>

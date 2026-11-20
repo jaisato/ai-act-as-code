@@ -1,0 +1,52 @@
+{
+  "candidate": {
+    "cases": 417,
+    "macro_f1": 1.0,
+    "passed": true,
+    "scope": "candidate_runtime_synthetic_reference",
+    "subject": {
+      "dataset_digest": "sha256:6e12b17dff26a1a30aac882856fd7fc76623676d9ce7f7e3cb94d83e7bd54a0e",
+      "git_commit": "c7a14dd629b04d9787f9cb2230492edf151b9138",
+      "image_digest": "sha256:f8575b8de08823c6f6888fb4fd43a079c5d4007c8eceb30fa5332f74ee4e71a5",
+      "model_digest": "sha256:8e26e0fb98c32c9def0d0c35439a0d3c2fa0eb3bf6603f9d1ad87c5cdeb749f8",
+      "policy_digest": "sha256:7343c72877fc5ae7b460e8d2baeed7e357860552864ea9c4dccab47670f8199f",
+      "prompt_digest": "sha256:4d732592430bed260b4d61f4f67f69b6c32ba494734927974d354bbdf192141f",
+      "schema_version": 1,
+      "source_digest": "sha256:22362e6d40dd13e07987757bc8af93ec6ab3e22de76124e138ae698db854f137",
+      "system_id": "31606e5c-3e87-4387-9aae-cd00ac6f3947"
+    }
+  },
+  "decision": {
+    "allow": false,
+    "dossier_pdf_digest": "sha256:b7ad45247f5d996522091978479afe5073f36eb93c60a9e9a22541c5bd859dc7",
+    "reasons": [
+      "control_not_passing:EVAL-15",
+      "missing_control:DATA-10",
+      "missing_control:DEPLOY-26",
+      "missing_control:DOC-11",
+      "missing_control:HUMAN-14",
+      "missing_control:KEEP-19",
+      "missing_control:LOG-12",
+      "missing_control:MON-72",
+      "missing_control:RISK-09",
+      "missing_control:TRANS-50",
+      "missing_control:USE-13",
+      "required_reviews_pending",
+      "scope_not_production"
+    ],
+    "seal_digest": "sha256:7ac1600a396fe1e1b0a0b14641d7aef4f642ae764ca983d7da695c102a1dda29",
+    "subject": {
+      "dataset_digest": "sha256:6e12b17dff26a1a30aac882856fd7fc76623676d9ce7f7e3cb94d83e7bd54a0e",
+      "git_commit": "c7a14dd629b04d9787f9cb2230492edf151b9138",
+      "image_digest": "sha256:f8575b8de08823c6f6888fb4fd43a079c5d4007c8eceb30fa5332f74ee4e71a5",
+      "model_digest": "sha256:8e26e0fb98c32c9def0d0c35439a0d3c2fa0eb3bf6603f9d1ad87c5cdeb749f8",
+      "policy_digest": "sha256:7343c72877fc5ae7b460e8d2baeed7e357860552864ea9c4dccab47670f8199f",
+      "prompt_digest": "sha256:4d732592430bed260b4d61f4f67f69b6c32ba494734927974d354bbdf192141f",
+      "schema_version": 1,
+      "source_digest": "sha256:22362e6d40dd13e07987757bc8af93ec6ab3e22de76124e138ae698db854f137",
+      "system_id": "31606e5c-3e87-4387-9aae-cd00ac6f3947"
+    }
+  },
+  "schema_version": 1,
+  "scope": "local_native_candidate_fixture"
+}
