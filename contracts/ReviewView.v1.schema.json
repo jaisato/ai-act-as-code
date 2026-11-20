@@ -1,0 +1,73 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "decision": {
+      "enum": [
+        "prioritize_review",
+        "standard_review",
+        "insufficient_evidence"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "job_id": {
+      "format": "uuid",
+      "title": "Job Id",
+      "type": "string"
+    },
+    "overridden": {
+      "title": "Overridden",
+      "type": "boolean"
+    },
+    "proposal_digest": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "title": "Proposal Digest",
+      "type": "string"
+    },
+    "proposal_recommendation": {
+      "enum": [
+        "prioritize_review",
+        "standard_review",
+        "insufficient_evidence"
+      ],
+      "title": "Proposal Recommendation",
+      "type": "string"
+    },
+    "reason": {
+      "maxLength": 2000,
+      "minLength": 10,
+      "title": "Reason",
+      "type": "string"
+    },
+    "reviewed_at": {
+      "format": "date-time",
+      "title": "Reviewed At",
+      "type": "string"
+    },
+    "reviewer": {
+      "maxLength": 100,
+      "minLength": 1,
+      "pattern": "^[a-zA-Z0-9_.:-]+$",
+      "title": "Reviewer",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "proposal_digest",
+    "decision",
+    "reason",
+    "job_id",
+    "reviewer",
+    "reviewed_at",
+    "overridden",
+    "proposal_recommendation"
+  ],
+  "title": "ReviewView",
+  "type": "object"
+}

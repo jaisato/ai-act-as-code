@@ -56,3 +56,9 @@ def require_operator(principal: Annotated[Principal, Depends(current_principal)]
     if Role.OPERATOR not in principal.roles:
         raise HTTPException(403, "operator_role_required")
     return principal
+
+
+def require_reviewer(principal: Annotated[Principal, Depends(current_principal)]) -> Principal:
+    if Role.REVIEWER not in principal.roles:
+        raise HTTPException(403, "reviewer_role_required")
+    return principal

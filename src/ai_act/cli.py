@@ -17,6 +17,7 @@ from ai_act.contracts import (
 from ai_act.dataset import canonical, manifest
 from ai_act.extraction import CVExtraction
 from ai_act.projection_contracts import ProjectionReport, RecoveredAudit
+from ai_act.review import ReviewRequest, ReviewView
 from ai_act.signatures import AuditBundle, Checkpoint, SignedCheckpoint, TrustStore
 
 
@@ -38,6 +39,8 @@ def export_contracts(directory: Path) -> None:
         TrustStore,
         RecoveredAudit,
         ProjectionReport,
+        ReviewRequest,
+        ReviewView,
     ):
         (directory / f"{contract.__name__}.v1.schema.json").write_text(
             json.dumps(contract.model_json_schema(), indent=2, sort_keys=True) + "\n"

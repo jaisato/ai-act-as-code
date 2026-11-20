@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Revisión de evaluaciones · AI Act as Code</title>
+  <style>
+    body{font:1rem/1.55 system-ui,sans-serif;background:#f4f6f9;color:#17263b;margin:auto;max-width:55rem;padding:2rem}
+    section{background:white;border:1px solid #dce3ed;border-radius:.6rem;padding:1.2rem;margin:1rem 0}
+    button,a{color:#204da1} input,button,select,textarea{font:inherit;margin:.25rem}
+    input,textarea{max-width:95%} textarea{width:100%} pre{white-space:pre-wrap;overflow-wrap:anywhere}
+    [hidden]{display:none}
+  </style>
+  <script defer src="/review.js"></script>
+</head>
+<body>
+  <a href="/">AI Act as Code</a>
+  <h1>Revisión de evaluaciones / Assessment review</h1>
+  <p>CV sintéticos. Una persona decide la prioridad de revisión y deja el motivo.
+     / Synthetic CVs. A reviewer sets the review priority and records the reason.</p>
+  <section>
+    <label for="token">Token de revisor / Reviewer token</label>
+    <input id="token" type="password" autocomplete="off" size="38">
+    <button id="load" type="button">Cargar cola / Load queue</button>
+    <p id="message" role="status"></p>
+    <ul id="queue"></ul>
+    <button id="next" hidden type="button">Siguiente página / Next page</button>
+  </section>
+  <section id="proposal" hidden>
+    <h2>Propuesta y CV / Proposal and CV</h2>
+    <pre id="cv"></pre>
+    <pre id="facts"></pre>
+    <label for="decision">Resolución / Resolution</label>
+    <select id="decision">
+      <option value="">Seleccionar / Choose</option>
+      <option value="prioritize_review">Priorizar / Prioritize</option>
+      <option value="standard_review">Revisión estándar / Standard review</option>
+      <option value="insufficient_evidence">Evidencia insuficiente / Insufficient evidence</option>
+    </select>
+    <p><label for="reason">Motivo / Reason</label></p>
+    <textarea id="reason" rows="4" maxlength="2000"></textarea>
+    <button id="save" type="button">Guardar resolución / Save resolution</button>
+  </section>
+</body>
+</html>
