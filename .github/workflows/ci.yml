@@ -31,7 +31,9 @@ jobs:
       - name: Frozen classifier synthetic holdout
         run: make eval
       - name: Fixed-cohort quality and faulty decision rejection
-        run: make eval-quality
+        run: |
+          make eval-quality
+          uv run --frozen --group ml pytest tests/unit/test_review_evaluation.py -q
       - name: Real Iceberg projection without network or credentials
         run: make test-analytics
       - name: Embedded C2PA PDF verification and altered bytes rejection
