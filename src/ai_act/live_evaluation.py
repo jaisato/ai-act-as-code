@@ -1,7 +1,9 @@
 """Explicit bounded real-LLM pilot. Never run by the default test workflow."""
 
+import hashlib
 import time
 from collections import Counter
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -11,7 +13,7 @@ from ai_act.extraction import PROMPT_DIGEST, ExtractionError, identity, live_ext
 from ai_act.settings import Settings
 
 
-def select_cases(split: str, limit: int) -> list[CVCase]:
+def select_cases(split: str, limit: int, *, fresh: bool = False) -> list[CVCase]:
     if limit < 6 or limit > 60 or limit % 6:
         raise ValueError("pilot limit must be a multiple of six between 6 and 60")
     selected: list[CVCase] = []
@@ -25,7 +27,10 @@ def select_cases(split: str, limit: int) -> list[CVCase]:
                 and c.profile == profile
                 and c.language == language
                 and c.base_id not in used
+                and (not fresh or c.base_id >= "cv-00300")
             ]
+            if fresh:
+                candidates.sort(key=lambda c: hashlib.sha256(c.case_id.encode()).digest())
             # Alternate labels without looking at the LLM's response or model predictions.
             for index in range(limit // 6):
                 stratum = len(selected) // (limit // 6)
@@ -57,14 +62,27 @@ def macro_f1(labels: list[tuple[int, int]]) -> float:
     return sum(values) / 2
 
 
-def evaluate_live(settings: Settings, split: str, limit: int) -> dict[str, Any]:
-    selected = select_cases(split, limit)
+def evaluate_live(
+    settings: Settings, split: str, limit: int, *, fresh: bool = False, layout: bool = False
+) -> dict[str, Any]:
+    selected = select_cases(split, limit, fresh=fresh)
+    return measure_live(settings, selected, split, fresh=fresh, layout=layout)
+
+
+def measure_live(
+    settings: Settings, selected: list[CVCase], split: str, *, fresh: bool, layout: bool
+) -> dict[str, Any]:
+    limit = len(selected)
     _, model_digest = load_model()
     rows: list[dict[str, Any]] = []
     labels: list[tuple[int, int]] = []
     counts = [0, 0, 0]
     language_counts: dict[str, list[int]] = {language: [0, 0, 0] for language in ("es", "ca", "en")}
     for case in selected:
+        if layout:
+            original = case.text.splitlines()
+            # Keep professional fields and labels identical, changing only layout.
+            case = replace(case, text="\n\n".join(original[:2] + original[:1:-1]) + "\n")
         start = time.monotonic()
         gold = {("skill", skill) for skill in case.skills} | {("years", str(case.relevant_years))}
         try:
@@ -116,6 +134,8 @@ def evaluate_live(settings: Settings, split: str, limit: int) -> dict[str, Any]:
         "schema_version": 1,
         "scope": "real_inferagate_synthetic_pilot",
         "split": split,
+        "selection": "phase4_disjoint_ids_ge_300" if fresh else "phase2_selection",
+        "layout": "reordered_fields_and_blank_lines" if layout else "original",
         "generated_at": datetime.now(UTC).isoformat(),
         "cases": len(selected),
         "independent_base_cases": len({case.base_id for case in selected}),

@@ -5,8 +5,8 @@
 | 0 Contracts/specification | complete | main c13f073; versioned schemas and scoped catalogue with expected evidence |
 | 1 Native Docker foundation | merged | PR #1, main 108ce67; 22 tests and CI passed |
 | 2 Synthetic CV system | merged | PR #2, main 192f4fe; 6,000 CV variants, frozen model, live extraction and replay; 48 tests and CI passed |
-| 3 Verifiable audit/R2/Iceberg | implemented; local verification complete | PRs #3/#4/#5 merged; signed durable archives, anchored recovery, Iceberg/OpenLineage; 94 tests. Real R2/off-host verification pending access |
-| 4 Fairness/robustness | pending | Classifier/extraction baseline measured in phase 2; group fairness, robustness and uncertainty pending |
+| 3 Verifiable audit/R2/Iceberg | implemented; local verification complete | PRs #3/#4/#5/#6 merged; signed durable archives, anchored recovery, Iceberg/OpenLineage; 94 tests. Real R2/off-host verification pending access |
+| 4 Fairness/robustness | verified on synthetic data | 417 reference identities, 36 fresh real-LLM pairs, fixed cohorts, bootstrap intervals and faulty-decision rejection. Post-review collection pending |
 | 5 Oversight/dossier/C2PA | pending | No generated dossier or certification |
 | 6 OPA release gate | pending | No release authorization implemented |
 | 7 Remote/portfolio | pending | Destination/access not supplied |
@@ -25,5 +25,5 @@ The local stack includes the isolated archivist/object store; analytics has no
 network or store authority. The integrated drill recovered 3/3 events and left
 originals/checkpoints unchanged after projection rebuild and snapshot expiration.
 
-Next implementation phase: fairness, robustness and uncertainty. Actual R2 bucket
+Phase 4 results: [verification](validation-phase4.md). Actual R2 bucket
 inspection/off-host custody and remote destination access remain external prerequisites.

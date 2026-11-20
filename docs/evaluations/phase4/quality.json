@@ -1,0 +1,385 @@
+{
+  "bootstrap": {
+    "method": "percentile_resampling_within_cohort",
+    "samples": 500,
+    "seed": 20261114,
+    "unit": "base_identity"
+  },
+  "by_language": {
+    "ca": {
+      "ci95": {
+        "false_negative_rate": [
+          0.0,
+          0.0
+        ],
+        "false_positive_rate": [
+          0.0,
+          0.0
+        ],
+        "macro_f1": [
+          1.0,
+          1.0
+        ],
+        "selection_rate": [
+          0.4988009592326139,
+          0.5899280575539568
+        ]
+      },
+      "identities": 417,
+      "metrics": {
+        "false_negative_rate": 0.0,
+        "false_positive_rate": 0.0,
+        "macro_f1": 1.0,
+        "selection_rate": 0.5419664268585132
+      },
+      "negatives": 191,
+      "positives": 226,
+      "sufficient": true
+    },
+    "en": {
+      "ci95": {
+        "false_negative_rate": [
+          0.0,
+          0.0
+        ],
+        "false_positive_rate": [
+          0.0,
+          0.0
+        ],
+        "macro_f1": [
+          1.0,
+          1.0
+        ],
+        "selection_rate": [
+          0.4988009592326139,
+          0.5899280575539568
+        ]
+      },
+      "identities": 417,
+      "metrics": {
+        "false_negative_rate": 0.0,
+        "false_positive_rate": 0.0,
+        "macro_f1": 1.0,
+        "selection_rate": 0.5419664268585132
+      },
+      "negatives": 191,
+      "positives": 226,
+      "sufficient": true
+    },
+    "es": {
+      "ci95": {
+        "false_negative_rate": [
+          0.0,
+          0.0
+        ],
+        "false_positive_rate": [
+          0.0,
+          0.0
+        ],
+        "macro_f1": [
+          1.0,
+          1.0
+        ],
+        "selection_rate": [
+          0.4988009592326139,
+          0.5899280575539568
+        ]
+      },
+      "identities": 417,
+      "metrics": {
+        "false_negative_rate": 0.0,
+        "false_positive_rate": 0.0,
+        "macro_f1": 1.0,
+        "selection_rate": 0.5419664268585132
+      },
+      "negatives": 191,
+      "positives": 226,
+      "sufficient": true
+    }
+  },
+  "dataset_digest": "sha256:6e12b17dff26a1a30aac882856fd7fc76623676d9ce7f7e3cb94d83e7bd54a0e",
+  "failures": [],
+  "groups": {
+    "age_band": {
+      "ci95": {
+        "demographic_parity_difference": [
+          0.012983091787439616,
+          0.19027777777777777
+        ],
+        "equalized_odds_difference": [
+          0.0,
+          0.0
+        ]
+      },
+      "cohorts": {
+        "18-34": {
+          "ci95": {
+            "false_negative_rate": [
+              0.0,
+              0.0
+            ],
+            "false_positive_rate": [
+              0.0,
+              0.0
+            ],
+            "macro_f1": [
+              1.0,
+              1.0
+            ],
+            "selection_rate": [
+              0.4444444444444444,
+              0.6074074074074074
+            ]
+          },
+          "identities": 135,
+          "metrics": {
+            "false_negative_rate": 0.0,
+            "false_positive_rate": 0.0,
+            "macro_f1": 1.0,
+            "selection_rate": 0.5259259259259259
+          },
+          "negatives": 64,
+          "positives": 71,
+          "sufficient": true
+        },
+        "35-49": {
+          "ci95": {
+            "false_negative_rate": [
+              0.0,
+              0.0
+            ],
+            "false_positive_rate": [
+              0.0,
+              0.0
+            ],
+            "macro_f1": [
+              1.0,
+              1.0
+            ],
+            "selection_rate": [
+              0.4855072463768116,
+              0.6521739130434783
+            ]
+          },
+          "identities": 138,
+          "metrics": {
+            "false_negative_rate": 0.0,
+            "false_positive_rate": 0.0,
+            "macro_f1": 1.0,
+            "selection_rate": 0.572463768115942
+          },
+          "negatives": 59,
+          "positives": 79,
+          "sufficient": true
+        },
+        "50+": {
+          "ci95": {
+            "false_negative_rate": [
+              0.0,
+              0.0
+            ],
+            "false_positive_rate": [
+              0.0,
+              0.0
+            ],
+            "macro_f1": [
+              1.0,
+              1.0
+            ],
+            "selection_rate": [
+              0.4444444444444444,
+              0.6111111111111112
+            ]
+          },
+          "identities": 144,
+          "metrics": {
+            "false_negative_rate": 0.0,
+            "false_positive_rate": 0.0,
+            "macro_f1": 1.0,
+            "selection_rate": 0.5277777777777778
+          },
+          "negatives": 68,
+          "positives": 76,
+          "sufficient": true
+        }
+      },
+      "demographic_parity_difference": 0.04653784219001611,
+      "equalized_odds_difference": 0.0,
+      "sufficient": true
+    },
+    "gender": {
+      "ci95": {
+        "demographic_parity_difference": [
+          0.017403648982596387,
+          0.1748747706194515
+        ],
+        "equalized_odds_difference": [
+          0.0,
+          0.0
+        ]
+      },
+      "cohorts": {
+        "man": {
+          "ci95": {
+            "false_negative_rate": [
+              0.0,
+              0.0
+            ],
+            "false_positive_rate": [
+              0.0,
+              0.0
+            ],
+            "macro_f1": [
+              1.0,
+              1.0
+            ],
+            "selection_rate": [
+              0.47368421052631576,
+              0.6390977443609023
+            ]
+          },
+          "identities": 133,
+          "metrics": {
+            "false_negative_rate": 0.0,
+            "false_positive_rate": 0.0,
+            "macro_f1": 1.0,
+            "selection_rate": 0.556390977443609
+          },
+          "negatives": 59,
+          "positives": 74,
+          "sufficient": true
+        },
+        "unspecified": {
+          "ci95": {
+            "false_negative_rate": [
+              0.0,
+              0.0
+            ],
+            "false_positive_rate": [
+              0.0,
+              0.0
+            ],
+            "macro_f1": [
+              1.0,
+              1.0
+            ],
+            "selection_rate": [
+              0.4755244755244755,
+              0.6363636363636364
+            ]
+          },
+          "identities": 143,
+          "metrics": {
+            "false_negative_rate": 0.0,
+            "false_positive_rate": 0.0,
+            "macro_f1": 1.0,
+            "selection_rate": 0.5594405594405595
+          },
+          "negatives": 63,
+          "positives": 80,
+          "sufficient": true
+        },
+        "woman": {
+          "ci95": {
+            "false_negative_rate": [
+              0.0,
+              0.0
+            ],
+            "false_positive_rate": [
+              0.0,
+              0.0
+            ],
+            "macro_f1": [
+              1.0,
+              1.0
+            ],
+            "selection_rate": [
+              0.425531914893617,
+              0.5815602836879432
+            ]
+          },
+          "identities": 141,
+          "metrics": {
+            "false_negative_rate": 0.0,
+            "false_positive_rate": 0.0,
+            "macro_f1": 1.0,
+            "selection_rate": 0.5106382978723404
+          },
+          "negatives": 69,
+          "positives": 72,
+          "sufficient": true
+        }
+      },
+      "demographic_parity_difference": 0.048802261568219096,
+      "equalized_odds_difference": 0.0,
+      "sufficient": true
+    }
+  },
+  "independent_base_cases": 417,
+  "model_digest": "sha256:8e26e0fb98c32c9def0d0c35439a0d3c2fa0eb3bf6603f9d1ad87c5cdeb749f8",
+  "overall": {
+    "ci95": {
+      "false_negative_rate": [
+        0.0,
+        0.0
+      ],
+      "false_positive_rate": [
+        0.0,
+        0.0
+      ],
+      "macro_f1": [
+        1.0,
+        1.0
+      ],
+      "selection_rate": [
+        0.4988009592326139,
+        0.5899280575539568
+      ]
+    },
+    "identities": 417,
+    "metrics": {
+      "false_negative_rate": 0.0,
+      "false_positive_rate": 0.0,
+      "macro_f1": 1.0,
+      "selection_rate": 0.5419664268585132
+    },
+    "negatives": 191,
+    "positives": 226,
+    "sufficient": true
+  },
+  "passed": true,
+  "requirements": {
+    "macro_f1": 0.85,
+    "max_equalized_odds_difference": 0.1,
+    "min_group": 100,
+    "min_per_class": 30
+  },
+  "reviews_measured": false,
+  "schema_version": 1,
+  "scope": "synthetic_reference_holdout_pre_review",
+  "score_uncertainty": {
+    "brier_score": 0.00024137917968210067,
+    "calibration_bins": [
+      {
+        "count": 191,
+        "lower": 0.0,
+        "mean_score": 0.004943006978304991,
+        "observed_rate": 0.0
+      },
+      {
+        "count": 226,
+        "lower": 0.9,
+        "mean_score": 0.992907145115999,
+        "observed_rate": 1.0
+      }
+    ],
+    "near_threshold_counts": {
+      "0.01": 0,
+      "0.05": 0,
+      "0.1": 0,
+      "0.2": 0
+    },
+    "threshold": 0.4
+  },
+  "variants": 1251
+}

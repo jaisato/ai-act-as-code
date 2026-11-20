@@ -26,7 +26,7 @@ test: init
 smoke:
 	python3 scripts/smoke.py
 
-ci: lint test-unit test eval test-analytics
+ci: lint test-unit test eval eval-quality test-analytics
 
 eval:
 	python3 scripts/model_tool.py eval
@@ -54,3 +54,8 @@ test-analytics:
 
 audit:
 	python3 scripts/archive_smoke.py
+
+.PHONY: eval-quality
+eval-quality:
+	python3 scripts/model_tool.py eval-quality
+	python3 scripts/model_tool.py eval-quality --verify-faulty-fixture
