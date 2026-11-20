@@ -1,5 +1,6 @@
 import json
 import logging
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -32,6 +33,7 @@ from ai_act.db import SCHEMA_REVISION, AssessmentReview, Job, System, engine_for
 from ai_act.review import ReviewRequest, ReviewView, resolve, review_view, succeeded_assessment
 from ai_act.service import ConflictError, enqueue_job, enqueue_snapshot, register_system
 from ai_act.settings import Settings
+from ai_act.telemetry import telemetry_for
 
 logger = logging.getLogger(__name__)
 Key = Annotated[
@@ -85,10 +87,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
     engine = engine_for(settings)
     credentials = load_credentials(settings.principals_file)
+    metrics = telemetry_for(settings, "api")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
+        if metrics:
+            metrics.close()
         engine.dispose()
 
     app = FastAPI(
@@ -103,6 +108,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.middleware("http")
     async def safe_errors(request: Request, call_next: Any) -> StarletteResponse:
+        started = time.perf_counter()
         try:
             response: StarletteResponse = await call_next(request)
         except SQLAlchemyError as exc:
@@ -111,6 +117,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except Exception as exc:
             logger.error("request_failed type=%s", type(exc).__name__)
             response = JSONResponse({"detail": "request_failed"}, status_code=500)
+        if metrics:
+            route = getattr(request.scope.get("route"), "path", "unmatched")
+            metrics.http_duration.record(
+                time.perf_counter() - started,
+                {
+                    "http.route": route,
+                    "http.response.status_code": response.status_code,
+                },
+            )
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Cache-Control"] = "no-store"
         if request.url.path == "/review":
@@ -190,7 +205,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with Session(engine) as session:
             if session.get(System, system_id) is None:
                 raise HTTPException(404, "system_not_found")
-            return archive_status(session, system_id)
+            status = archive_status(session, system_id)
+            if metrics:
+                metrics.archive_lag.record(float(status["archive_lag_seconds"]))
+            return status
 
     @app.get("/v1/model")
     def model_metadata(principal: Reader) -> dict[str, Any]:

@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from contextlib import suppress
 from pathlib import Path
 from uuid import uuid4
@@ -42,6 +43,10 @@ def main() -> None:
         "--profile",
         "archive",
     ]
+
+    telemetry = os.environ.get("AAC_TEST_OTEL") == "1"
+    if telemetry:
+        command.extend(["-f", "compose.telemetry.local.yaml"])
 
     def run(*args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(  # noqa: S603 - fixed Docker argv, no shell
@@ -134,6 +139,18 @@ def main() -> None:
             before_wait=lambda: run("start", "worker", "archiver"),
         )
         print("A job queued while the worker was down completed after restart.", flush=True)
+        if telemetry:
+            expected = ("aac.http.duration", "aac.job.attempts", "aac.archive.batches")
+            deadline = time.monotonic() + 40
+            while time.monotonic() < deadline:
+                logs = run("logs", "--tail", "1200", "otel-collector").stdout
+                if all(metric in logs for metric in expected):
+                    break
+                time.sleep(1)
+            else:
+                raise RuntimeError("Expected API, worker and archivist OTLP metrics not received")
+            print("OTLP receiver observed API, job and archive metrics.", flush=True)
+
         print(json.dumps({"project": project, "postgres": "real", "result": "passed"}), flush=True)
     except subprocess.CalledProcessError as error:
         print(error.stdout)
