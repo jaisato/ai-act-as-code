@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "artifacts": {
+    "faulty-decisions.json": "sha256:285275a669f81e26d03a039906f48e1148bd6ac90f42b4ba9e1df11df5252af7",
+    "fresh-original.json": "sha256:f43682f37a821a5ba54690a83abc2f96e7f334479b9e6d02b159433561455077",
+    "fresh-perturbed.json": "sha256:ce24f868da2aaf5b5dbb21c14cfd003b71e39b76c8432bbec030f097e5fd7489",
+    "layout.json": "sha256:19d9c0b0ac458b7ad40b13ab2c77c38c406fcb9a8e7ac7649c613c1cfcab5fa6",
+    "quality.json": "sha256:307c3ad8e21bd08ad86cf894871a8536b5ef724b9f6c72cd824fc7f29c3ecc6b"
+  }
+}

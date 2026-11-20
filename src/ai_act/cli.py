@@ -55,6 +55,13 @@ def main() -> None:
     live = sub.add_parser("eval-live", help="Explicit bounded real InferaGate pilot")
     live.add_argument("--split", choices=["validation", "test"], default="validation")
     live.add_argument("--limit", type=int, default=6)
+    live.add_argument("--fresh", action="store_true")
+    live.add_argument("--layout", action="store_true")
+    quality = sub.add_parser("eval-quality", help="Evaluate fixed synthetic holdout groups")
+    quality.add_argument("--fixture", action="store_true")
+    layout = sub.add_parser("eval-layout", help="Compare paired real-model evaluation artifacts")
+    layout.add_argument("--original", type=Path, required=True)
+    layout.add_argument("--perturbed", type=Path, required=True)
     replay = sub.add_parser("replay", help="Recompute a retained assessment without LLM calls")
     replay.add_argument("--input", type=Path, required=True)
     keygen = sub.add_parser("audit-keygen", help="Create a new separated audit signing key")
@@ -212,11 +219,29 @@ def main() -> None:
         print(canonical(report).decode(), end="")
         if not report["passed"]:
             raise SystemExit(1)
+    elif args.command == "eval-layout":
+        from ai_act.robustness import compare_layout
+
+        layout_report = compare_layout(
+            json.loads(args.original.read_bytes()), json.loads(args.perturbed.read_bytes())
+        )
+        print(canonical(layout_report).decode(), end="")
+        if not layout_report["passed"]:
+            raise SystemExit(1)
+    elif args.command == "eval-quality":
+        from ai_act.quality import evaluate_quality
+
+        quality_report = evaluate_quality(args.fixture)
+        print(canonical(quality_report).decode(), end="")
+        if not quality_report["passed"]:
+            raise SystemExit(1)
     elif args.command == "eval-live":
         from ai_act.live_evaluation import evaluate_live
         from ai_act.settings import Settings
 
-        report = evaluate_live(Settings(), args.split, args.limit)
+        report = evaluate_live(
+            Settings(), args.split, args.limit, fresh=args.fresh, layout=args.layout
+        )
         print(canonical(report).decode(), end="")
         if not report["passed"]:
             raise SystemExit(1)
