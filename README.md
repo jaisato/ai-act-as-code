@@ -239,3 +239,21 @@ claims and standards applicability.
 
 `make test-dossier` exercises native PDF signing, validation and tampering in a
 network-disabled Docker container.
+
+## Optional operational metrics
+
+Set `AAC_OTEL_BASE_URL` to an OTLP HTTP collector base URL. The API, worker
+and archivist export bounded metrics when configured. They report route-template
+latency and status, job attempts and outcomes, input/output token counts,
+archived/failed batches, and backlog age observed on archive status reads.
+The metrics omit CV text, IDs, request bodies, credentials and model replies.
+
+The optional `compose.telemetry.local.yaml` overlay starts a pinned native
+collector with an internal OTLP listener and local diagnostic output. Combine
+it with `compose.yaml`, the loopback override and any archive/inference overlays
+already in use. The collector publishes no host ports.
+
+`AAC_TEST_OTEL=1 make test` exercises native PostgreSQL, the archive fixture and
+read-back of API, worker and archive metric names from the collector.
+Actual provider costs, sustained-volume limits and remote alert delivery require
+destination validation.

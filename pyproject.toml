@@ -20,6 +20,7 @@ dependencies = [
   "httpx2>=2.16,<3",
   "cryptography>=46,<51",
   "boto3>=1.40,<2",
+  "opentelemetry-exporter-otlp-proto-http>=1.45,<2",
 ]
 
 [project.scripts]

@@ -18,6 +18,7 @@ from ai_act.db import Job, System, WorkerHeartbeat, engine_for
 from ai_act.extraction import ExtractionError
 from ai_act.service import event
 from ai_act.settings import Settings
+from ai_act.telemetry import Telemetry, telemetry_for
 
 logger = logging.getLogger(__name__)
 
@@ -187,10 +188,16 @@ def keep_lease(
         thread.join(timeout=6)
 
 
-def process_once(engine: Engine, settings: Settings, worker_id: UUID | None = None) -> bool:
+def process_once(
+    engine: Engine,
+    settings: Settings,
+    worker_id: UUID | None = None,
+    metrics: Telemetry | None = None,
+) -> bool:
     lease = claim_job(engine, settings)
     if lease is None:
         return False
+    outcome = "fenced"
     try:
         with keep_lease(engine, lease, settings, worker_id):
             with Session(engine) as session:
@@ -205,18 +212,38 @@ def process_once(engine: Engine, settings: Settings, worker_id: UUID | None = No
                     "purpose": "registry_snapshot",
                     "compliance_evaluated": False,
                 }
-            result = assess(payload, settings) if lease.kind == "cv_assessment" else snapshot
-            complete_job(engine, lease, result)
+            result: dict[str, Any] = (
+                assess(payload, settings) if lease.kind == "cv_assessment" else snapshot
+            )
+            if complete_job(engine, lease, result):
+                outcome = "succeeded"
+            if metrics and lease.kind == "cv_assessment":
+                provenance = result.get("provenance", {})
+                if provenance.get("source") == "inferagate_live":
+                    usage = provenance.get("usage", {})
+                    for key, direction in (
+                        ("prompt_tokens", "input"),
+                        ("completion_tokens", "output"),
+                    ):
+                        if type(usage.get(key)) is int:
+                            metrics.inference_tokens.add(usage[key], {"direction": direction})
     except ExtractionError as exc:
-        fail_job(engine, lease, settings, code=exc.code, retryable=exc.retryable)
+        if fail_job(engine, lease, settings, code=exc.code, retryable=exc.retryable):
+            outcome = (
+                "retry" if exc.retryable and lease.attempt < settings.job_max_attempts else "failed"
+            )
     except Exception as exc:
         logger.error("job_failed type=%s", type(exc).__name__)
-        fail_job(engine, lease, settings)
+        if fail_job(engine, lease, settings):
+            outcome = "retry" if lease.attempt < settings.job_max_attempts else "failed"
+    if metrics:
+        metrics.job_attempts.add(1, {"outcome": outcome, "job.kind": lease.kind})
     return True
 
 
 def main() -> None:
     settings = Settings()
+    metrics = telemetry_for(settings, "worker")
     engine = engine_for(settings)
     stopped = Event()
     worker_id = uuid4()
@@ -227,12 +254,14 @@ def main() -> None:
         while not stopped.is_set():
             try:
                 heartbeat(engine, worker_id)
-                worked = process_once(engine, settings, worker_id)
+                worked = process_once(engine, settings, worker_id, metrics)
             except Exception as exc:
                 logger.error("worker_unavailable type=%s", type(exc).__name__)
                 worked = False
             stopped.wait(0.01 if worked else settings.worker_poll_seconds)
     finally:
+        if metrics:
+            metrics.close()
         engine.dispose()
 
 

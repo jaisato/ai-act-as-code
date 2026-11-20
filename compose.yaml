@@ -15,6 +15,7 @@ x-application: &application
   environment: &runtime-env
     AAC_ENVIRONMENT: ${AAC_ENVIRONMENT:-local}
     AAC_DB_HOST: db
+    AAC_OTEL_BASE_URL: ${AAC_OTEL_BASE_URL:-}
     AAC_DB_NAME: ${AAC_DB_NAME:-ai_act}
     AAC_DB_USER: aac_runtime
     AAC_DB_PASSWORD_FILE: /run/secrets/db_runtime_password

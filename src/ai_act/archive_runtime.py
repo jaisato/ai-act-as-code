@@ -21,6 +21,7 @@ from ai_act.object_store import Credentials, S3Reader, S3Store
 from ai_act.retention import sufficient
 from ai_act.settings import Settings
 from ai_act.signatures import TrustStore, load_private
+from ai_act.telemetry import telemetry_for
 from ai_act.worker import heartbeat
 
 logger = logging.getLogger(__name__)
@@ -163,6 +164,7 @@ def run_once(engine: Engine, settings: Settings, archive: ArchiveSettings) -> di
 def main() -> None:
     settings, archive = Settings(), ArchiveSettings()
     engine = engine_for(settings)
+    metrics = telemetry_for(settings, "archiver")
     stopped, worker_id = Event(), uuid4()
     settings.worker_state_file.write_text(str(worker_id))
     for sig in (signal.SIGTERM, signal.SIGINT):
@@ -171,6 +173,10 @@ def main() -> None:
     while not stopped.is_set():
         try:
             result = run_once(engine, settings, archive)
+            if metrics:
+                for outcome, count in result.items():
+                    if count:
+                        metrics.archive_batches.add(count, {"outcome": outcome})
             if result["exported"] or result["failed"]:
                 logger.info(
                     "archive_cycle exported=%s failed=%s", result["exported"], result["failed"]
@@ -179,6 +185,8 @@ def main() -> None:
         except Exception as error:
             logger.error("archive_cycle_failed type=%s", type(error).__name__)
         stopped.wait(archive.poll_seconds)
+    if metrics:
+        metrics.close()
     engine.dispose()
 
 

@@ -27,7 +27,7 @@ jobs:
           make contracts
           git diff --exit-code -- contracts
       - name: Real PostgreSQL, migrations, auth and lease recovery
-        run: make test
+        run: AAC_TEST_OTEL=1 make test
       - name: Frozen classifier synthetic holdout
         run: make eval
       - name: Fixed-cohort quality and faulty decision rejection

@@ -27,13 +27,16 @@ class Settings(BaseSettings):
     llm_expected_model: str | None = None
     llm_weights_digest: str | None = None
     llm_metadata_url: str | None = None
+    otel_base_url: str | None = None
     llm_timeout_seconds: int = Field(default=90, ge=1, le=180)
 
-    @field_validator("llm_base_url", "llm_metadata_url")
+    @field_validator("llm_base_url", "llm_metadata_url", "otel_base_url", mode="before")
     @classmethod
     def http_origin(cls, value: str | None) -> str | None:
         from urllib.parse import urlsplit
 
+        if value == "":
+            return None
         if value is not None:
             parsed = urlsplit(value)
             if (
