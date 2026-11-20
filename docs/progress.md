@@ -7,8 +7,8 @@
 | 2 Synthetic CV system | merged | PR #2, main 192f4fe; 6,000 CV variants, frozen model, live extraction and replay; 48 tests and CI passed |
 | 3 Verifiable audit/R2/Iceberg | implemented; local verification complete | PRs #3/#4/#5/#6 merged; signed durable archives, anchored recovery, Iceberg/OpenLineage; 94 tests. Real R2/off-host verification pending access |
 | 4 Fairness/robustness | verified on synthetic data | 417 reference identities, 36 fresh real-LLM pairs, fixed cohorts, bootstrap intervals and faulty-decision rejection. Post-review collection pending |
-| 5 Oversight/dossier/C2PA | pending | No generated dossier or certification |
-| 6 OPA release gate | pending | No release authorization implemented |
+| 5 Oversight/dossier/C2PA | verified locally | PRs #8 and #9, append-only review and overrides, JSON/HTML dossier, and embedded C2PA PDF under project trust |
+| 6 OPA release gate | verified in Docker | Rego and signed-evidence gate; production promotion awaits a reviewed candidate and environment trust |
 | 7 Remote/portfolio | pending | Destination/access not supplied |
 
 This file records actual checks and limitations. The accepted scope is in plan.md.

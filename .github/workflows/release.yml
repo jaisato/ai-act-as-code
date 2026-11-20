@@ -1,0 +1,54 @@
+name: Promote verified candidate digest
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_digest:
+        description: Existing private GHCR candidate sha256 digest
+        required: true
+        type: string
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: aac-production-promotion
+  cancel-in-progress: false
+jobs:
+  promote:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production-promotion
+    timeout-minutes: 15
+    env:
+      CANDIDATE: ${{ inputs.candidate_digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Load independent public trust
+        env:
+          AAC_EVIDENCE_TRUST: ${{ secrets.AAC_EVIDENCE_TRUST }}
+          AAC_C2PA_ANCHORS: ${{ secrets.AAC_C2PA_ANCHORS }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          folder = Path(os.environ["RUNNER_TEMP"]) / "aac-release-trust"
+          folder.mkdir(mode=0o700)
+          for name, key in (("evidence-trust.json", "AAC_EVIDENCE_TRUST"), ("c2pa-anchors.pem", "AAC_C2PA_ANCHORS")):
+              if not os.environ.get(key):
+                  raise SystemExit("Independent release trust must be configured in production-promotion")
+              file = folder / name
+              file.write_text(os.environ[key])
+              file.chmod(0o444)
+          PY
+      - name: Verify and promote immutable candidate
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io >/dev/null 2>&1' EXIT
+          docker build --target release-tools -t ai-act-as-code:release-tools .
+          python3 scripts/promote_candidate.py --digest "$CANDIDATE" \
+            --bundle "release/evidence/${CANDIDATE#sha256:}" \
+            --trust "$RUNNER_TEMP/aac-release-trust" --promote

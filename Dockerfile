@@ -53,3 +53,18 @@ RUN uv sync --frozen --group dossier --no-editable
 COPY tests/dossier ./tests/dossier
 USER 10001:10001
 CMD ["pytest", "tests/dossier", "-q", "-p", "no:cacheprovider"]
+
+FROM openpolicyagent/opa:1.10.1-static@sha256:e1f196b5316301785d5251543c9d0f3f6c83ce6ac23263b494730427fa80e248 AS opa
+
+FROM dossier AS release-tools
+COPY --from=opa /opa /usr/local/bin/opa
+COPY policy/release.rego docs/controls.json /app/release-policy/
+USER 10001:10001
+CMD ["aac", "gate-release", "--help"]
+
+FROM release-tools AS release-test
+USER root
+RUN uv sync --frozen --group dossier --no-editable
+COPY tests/release ./tests/release
+USER 10001:10001
+CMD ["pytest", "tests/release", "-q", "-p", "no:cacheprovider"]
