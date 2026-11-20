@@ -60,7 +60,8 @@ loopback demo at port 18087. Its image contains the static page and three
 selected synthetic reports. It has no route to the operational API, no mounted
 credentials, and rejects write methods. Test with
 `python3 scripts/verify_portfolio.py --seconds 30`. Use `--seconds 900` for
-the 15-minute local load criterion.
+the 15-minute local load criterion. The [local report](evaluations/operations/static-load-local.json)
+records 9,000 requests at 10/s, zero errors or artifact digest changes and 2.72 ms p95.
 
 Remote deployment, external R2 custody, backup scheduling and actual
 Cloudflare routes remain pending destination access and approval.

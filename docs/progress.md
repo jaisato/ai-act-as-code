@@ -6,10 +6,10 @@
 | 1 Native Docker foundation | merged | PR #1, main 108ce67; 22 tests and CI passed |
 | 2 Synthetic CV system | merged | PR #2, main 192f4fe; 6,000 CV variants, frozen model, live extraction and replay; 48 tests and CI passed |
 | 3 Verifiable audit/R2/Iceberg | implemented; local verification complete | PRs #3/#4/#5/#6 merged; signed durable archives, anchored recovery, Iceberg/OpenLineage; 94 tests. Real R2/off-host verification pending access |
-| 4 Fairness/robustness | verified on synthetic data | 417 reference identities, 36 fresh real-LLM pairs, fixed cohorts, bootstrap intervals and faulty-decision rejection. Post-review collection pending |
+| 4 Fairness/robustness | verified on synthetic data | 417 reference identities, 36 fresh real-LLM pairs, fixed cohorts, bootstrap intervals and faulty-decision rejection. Verified post-review evaluator in PR #11; reviewed cohort collection pending |
 | 5 Oversight/dossier/C2PA | verified locally | PRs #8 and #9, append-only review and overrides, JSON/HTML dossier, and embedded C2PA PDF under project trust |
 | 6 OPA release gate | verified in Docker | Rego and signed-evidence gate; production promotion awaits a reviewed candidate and environment trust |
-| 7 Remote/portfolio | local recovery and portfolio verified | Encrypted PostgreSQL restore, static Docker demo and rollout runbook. Remote destination and approvals pending |
+| 7 Remote/portfolio | local recovery and portfolio verified | Encrypted PostgreSQL restore, 9,000-request static Docker test, local OTLP and rollout runbook. Remote destination and approvals pending |
 
 This file records actual checks and limitations. The accepted scope is in plan.md.
 

@@ -1,0 +1,17 @@
+{
+  "elapsed_seconds": 899.9073575449984,
+  "errors_or_digest_changes": 0,
+  "generated_at": "2026-11-20T14:18:54.393547+00:00",
+  "p95_ms": 2.7238950024184305,
+  "public_artifact_sha256": {
+    "/": "d59a6932f1be3c228cbe42f8ae5a4613b9399e55c332e29a8cbdbfc05a1fd625",
+    "/evidence/archive.json": "e8b0f554db080ef68cccf4839c22001ff4787c38c84ca22bb5fc7bb3e4dd0670",
+    "/evidence/layout.json": "19d9c0b0ac458b7ad40b13ab2c77c38c406fcb9a8e7ac7649c613c1cfcab5fa6",
+    "/evidence/reference.json": "6bf89767ba17363ea22b8ceb67f4964538c21ac465fac73b192b42c43b1a3bef"
+  },
+  "read_only_routes_verified": true,
+  "requested_seconds": 900,
+  "requests": 9000,
+  "scope": "local_native_docker_static_portfolio",
+  "target_rps": 10
+}
