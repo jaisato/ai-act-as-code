@@ -70,6 +70,8 @@ def main() -> None:
                 "compose.yaml",
                 "-f",
                 "compose.production.yaml",
+                "-f",
+                "compose.production.analytics.yaml",
                 "--profile",
                 "archive",
                 "--profile",
@@ -96,10 +98,11 @@ def main() -> None:
                 )
         if production["db"].get("ports"):
             raise RuntimeError("production database must remain private")
-        if production["analytics"].get("network_mode") != "none" or production["analytics"].get(
-            "secrets"
-        ):
+        analytics = production["analytics"]
+        if analytics.get("network_mode") != "none" or analytics.get("secrets"):
             raise RuntimeError("analytics must have no network or secrets")
+        if int(analytics.get("mem_limit", 0)) != 1024**3 or float(analytics.get("cpus", 0)) != 1:
+            raise RuntimeError("analytics must remain limited to 1 GiB and one CPU")
         forbidden = {
             "audit_signing_key",
             "archive_credentials",
