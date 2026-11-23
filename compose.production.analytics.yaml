@@ -6,3 +6,5 @@ services:
       service: analytics
     build: !reset null
     image: ${AAC_ANALYTICS_REGISTRY_IMAGE:?Set analytics image}@${AAC_ANALYTICS_IMAGE_DIGEST:?Set immutable sha256 digest}
+    mem_limit: 1g
+    cpus: 1
