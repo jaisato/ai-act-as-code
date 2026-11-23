@@ -1,0 +1,12 @@
+# Disposable integration test fixture. Never applied to the persistent local store.
+services:
+  archive-store:
+    image: docker.io/rustfs/rustfs:1.0.6@sha256:ee717072290bec9b11abfc0365f8310b00df1cd9b3639943edae47bdef05044a
+    command: [/data]
+    environment: !override
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_ACCESS_KEY_FILE: /run/secrets/store_access_key
+      RUSTFS_SECRET_KEY_FILE: /run/secrets/store_secret_key
+      RUSTFS_OBS_LOG_DIRECTORY: /tmp
+      RUSTFS_OBS_LOGGER_LEVEL: error

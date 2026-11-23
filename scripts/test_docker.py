@@ -40,6 +40,8 @@ def main() -> None:
         "compose.override.yaml",
         "-f",
         "compose.archive.local.yaml",
+        "-f",
+        "compose.archive.test.yaml",
         "--profile",
         "archive",
     ]
