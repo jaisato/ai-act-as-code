@@ -7,13 +7,29 @@ control catalogue. Configure the separate release evidence authority and project
 C2PA trust out of band. Its authority includes review of evidence meaning and
 whether the underlying checks support each status.
 
-For an approved candidate build, label the runtime image with
-`org.opencontainers.image.revision` and
-`org.ai-act-as-code.source.digest`. The source digest is SHA-256 over
-`git archive --format=tar COMMIT`. Record the resulting private registry digest
-in the release subject. The verifier checks the revision is an ancestor of the
-trusted checkout, computes the archive digest and compares both OCI labels and
-the pulled repository digest.
+## Build the private candidate
+
+Run the **Build private release candidate** workflow on main with the target
+system UUID. The runner builds from a clean Git archive, attaches the exact
+source labels, evaluates the image offline, and publishes a private candidate
+tag. It then pulls the manifest by digest, checks the Docker image ID against the
+evaluated build and reruns the same evaluation offline. Download the
+candidate-evidence workflow artifact. It contains the subject, the test result
+and the registry reference. Share the artifact only with the release team.
+
+On a development machine, the same build can be exercised without a registry.
+
+    python3 scripts/build_candidate.py --system-id SYSTEM_UUID --output .local/candidate-test
+
+The local subject uses the ID reported by the local Docker engine. Use the GHCR subject for
+promotion. The workflow builds linux/amd64. Confirm the destination architecture
+before selecting the image.
+
+The source digest is SHA-256 over git archive --format=tar COMMIT. The verifier
+checks the revision is an ancestor of the trusted checkout, computes the archive
+digest and compares both OCI labels and the pulled repository digest.
+
+## Authorize and promote
 
 Build `release-tools` using the pinned Dockerfile. `aac policy-digest` in this
 image reports the exact policy and catalogue identity. Prepare a directory for
@@ -27,8 +43,28 @@ that candidate containing:
 The manual GitHub workflow expects this directory under
 `release/evidence/<64-hex-digest>/` on main. Set up the
 `production-promotion` environment with required reviewers and restrict it to
-main before use. Configure `AAC_EVIDENCE_TRUST` and `AAC_C2PA_ANCHORS` there
+main before use. This is a private repository. GitHub Free, Pro and Team
+do not provide the required-reviewers protection for private repositories.
+See [GitHub deployment environment availability](https://docs.github.com/en/actions/deployment/targeting-different-environments/managing-environments-for-deployment).
+On a plan without that protection, the independently authorized release operator
+can run the same native gate manually with the evidence packet and independently
+supplied trust. Keep the workflow for promotion unused until the protection is available.
+
+For the protected workflow, configure `AAC_EVIDENCE_TRUST` and `AAC_C2PA_ANCHORS` there
 and give that workflow access to the private GHCR package.
+
+For independently authorized manual promotion, use a clean trusted main checkout
+and an existing GHCR credential with package access. Build release-tools and run
+the verifier first without --promote. Review the outcome and have the release
+operator rerun it with --promote after approval. The approval and evidence must
+bind the exact subject and manifest digest.
+
+    docker build --target release-tools -t ai-act-as-code:release-tools .
+    python3 scripts/promote_candidate.py --digest SHA256_DIGEST --bundle BUNDLE_DIR --trust TRUST_DIR
+
+The evidence packet directory and its files must be readable inside the
+non-root verifier mount. Keep them in an operator-owned location. Keep the
+authority and C2PA signing keys in their independent custody.
 
 The harness runs the synthetic reference evaluation inside the pulled immutable
 runtime image with networking disabled and only the subject mounted. It passes
