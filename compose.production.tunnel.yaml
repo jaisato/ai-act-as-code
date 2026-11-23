@@ -1,0 +1,6 @@
+# Optional origin for a Cloudflare Tunnel connector on the same Linux host.
+# The production stack is otherwise reachable only inside its Docker network.
+services:
+  api:
+    ports:
+      - "127.0.0.1:${AAC_HTTP_PORT:-18086}:8000"

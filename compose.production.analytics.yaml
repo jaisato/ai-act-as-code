@@ -1,0 +1,8 @@
+# Explicit opt-in after the common and production Compose files.
+services:
+  analytics:
+    extends:
+      file: compose.yaml
+      service: analytics
+    build: !reset null
+    image: ${AAC_ANALYTICS_REGISTRY_IMAGE:?Set analytics image}@${AAC_ANALYTICS_IMAGE_DIGEST:?Set immutable sha256 digest}

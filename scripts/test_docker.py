@@ -68,6 +68,8 @@ def main() -> None:
                 "compose.yaml",
                 "-f",
                 "compose.production.yaml",
+                "-f",
+                "compose.production.analytics.yaml",
                 "--profile",
                 "archive",
                 "--profile",
