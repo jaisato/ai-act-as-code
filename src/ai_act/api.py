@@ -339,6 +339,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         principal: Reviewer,
         limit: Annotated[int, Query(ge=1, le=100)] = 50,
         after: UUID | None = None,
+        system_id: UUID | None = None,
     ) -> list[dict[str, Any]]:
         query = select(Job).where(
             Job.kind == "cv_assessment",
@@ -346,6 +347,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             Job.created_by != principal.subject,
             ~select(AssessmentReview.job_id).where(AssessmentReview.job_id == Job.id).exists(),
         )
+        if system_id is not None:
+            query = query.where(Job.system_id == system_id)
         if after is not None:
             query = query.where(Job.id > after)
         with Session(engine) as session:

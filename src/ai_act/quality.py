@@ -6,7 +6,7 @@ from random import Random
 from typing import Any
 
 from ai_act.classifier import load_model, predict
-from ai_act.dataset import LANGUAGES, SEED, CVCase, cases, manifest
+from ai_act.dataset import LANGUAGES, SEED, CVCase, cases, digest, get_case, manifest
 from ai_act.extraction import reference_extract
 from ai_act.live_evaluation import macro_f1
 
@@ -20,6 +20,19 @@ class Scored:
     case: CVCase
     probability: float
     decision: int
+
+
+def planned_review_cases() -> tuple[CVCase, ...]:
+    """Assign one translation per held-out identity while balancing its class by language."""
+    identities = sorted(
+        (case for case in cases() if case.split == "test" and case.language == LANGUAGES[0]),
+        key=lambda case: (case.label, digest(case.base_id)),
+    )
+    assigned = (
+        get_case(f"{case.base_id}.{LANGUAGES[index % len(LANGUAGES)]}")
+        for index, case in enumerate(identities)
+    )
+    return tuple(sorted(assigned, key=lambda case: digest(case.base_id)))
 
 
 def rates(rows: Sequence[Scored]) -> dict[str, float | None]:
