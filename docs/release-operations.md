@@ -12,7 +12,7 @@ whether the underlying checks support each status.
 Run the **Build private release candidate** workflow on main with the target
 system UUID. The runner builds from a clean Git archive, attaches the exact
 source labels, evaluates the image offline, and publishes a private candidate
-tag. It then pulls the manifest by digest, checks its image config against the
+tag. It then pulls the manifest by digest, checks the Docker image ID against the
 evaluated build and reruns the same evaluation offline. Download the
 candidate-evidence workflow artifact. It contains the subject, the test result
 and the registry reference. Share the artifact only with the release team.
@@ -21,7 +21,7 @@ On a development machine, the same build can be exercised without a registry.
 
     python3 scripts/build_candidate.py --system-id SYSTEM_UUID --output .local/candidate-test
 
-The local subject uses a Docker image config digest. Use the GHCR subject for
+The local subject uses the ID reported by the local Docker engine. Use the GHCR subject for
 promotion. The workflow builds linux/amd64. Confirm the destination architecture
 before selecting the image.
 

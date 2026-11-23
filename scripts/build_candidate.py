@@ -109,7 +109,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="aac-candidate-") as directory:
         scratch = Path(directory)
         report = evaluate(image, subject, scratch)
-        kind = "local_image_config_digest"
+        kind = "local_docker_image_id"
         reference = image
         if args.publish:
             run_id = os.environ["GITHUB_RUN_ID"]
@@ -144,7 +144,7 @@ def main() -> None:
             subject["image_digest"] = published
             report = evaluate(reference, subject, scratch)
             kind = "private_registry_manifest_digest"
-    metadata = {"scope": kind, "reference": reference, "image_config_digest": identity}
+    metadata = {"scope": kind, "reference": reference, "docker_image_id": identity}
     (args.output / "subject.json").write_text(json.dumps(subject, sort_keys=True, indent=2) + "\n")
     (args.output / "candidate.json").write_bytes(report)
     (args.output / "build.json").write_text(json.dumps(metadata, sort_keys=True, indent=2) + "\n")
