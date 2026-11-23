@@ -102,3 +102,26 @@ def test_review_concurrent_different_attempts_have_one_winner(
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         assert sorted(pool.map(write, range(2))) == [201, 409]
+
+
+def test_reviewer_queue_can_filter_a_campaign_with_pagination(
+    client: TestClient, tokens: dict, engine: Engine, settings: Settings
+) -> None:
+    first, job, _ = assessment(client, tokens, engine, settings)
+    second, other_job, _ = assessment(client, tokens, engine, settings)
+    reviewer = headers(tokens, "reviewer")
+    assert {
+        item["job_id"] for item in client.get("/v1/reviews/queue", headers=reviewer).json()
+    } == {
+        job,
+        other_job,
+    }
+    route = f"/v1/reviews/queue?system_id={first}&limit=1"
+    assert client.get(route, headers=reviewer).json() == [
+        {"job_id": job, "system_id": first, "case_id": "cv-00000.es"}
+    ]
+    assert client.get(route + f"&after={job}", headers=reviewer).json() == []
+    assert (
+        client.get(f"/v1/reviews/queue?system_id={second}", headers=headers(tokens)).status_code
+        == 403
+    )

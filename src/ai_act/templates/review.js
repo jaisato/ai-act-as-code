@@ -4,6 +4,7 @@ const field = id => document.getElementById(id);
 let token = "";
 let selected = null;
 let after = null;
+const systemId = new URLSearchParams(window.location.search).get("system_id");
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -28,7 +29,10 @@ async function queue(cursor = null) {
   field("proposal").hidden = true;
   field("queue").replaceChildren();
   field("next").hidden = true;
-  const rows = await api("/v1/reviews/queue?limit=50" + (cursor ? "&after=" + cursor : ""));
+  const filters = new URLSearchParams({ limit: "50" });
+  if (systemId) filters.set("system_id", systemId);
+  if (cursor) filters.set("after", cursor);
+  const rows = await api("/v1/reviews/queue?" + filters);
   for (const row of rows) {
     const item = document.createElement("li");
     const button = document.createElement("button");
