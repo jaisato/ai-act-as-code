@@ -1,0 +1,53 @@
+name: Build private release candidate
+on:
+  workflow_dispatch:
+    inputs:
+      system_id:
+        description: UUID identifying the system in the release evidence
+        required: true
+        type: string
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: aac-private-candidate
+  cancel-in-progress: false
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      SYSTEM_ID: ${{ inputs.system_id }}
+      PACKAGE: jaisato/ai-act-as-code
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build and evaluate the private candidate
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # A personal GHCR package that accepts anonymous pull is public.
+          # A first publish defaults to private. Fail before building if a public package exists.
+          ensure_private() {
+            status=$(curl -sS -o /dev/null -w '%{http_code}' --get \
+              --data-urlencode "scope=repository:$PACKAGE:pull" https://ghcr.io/token)
+            case "$status" in
+              401|403|404) ;;
+              *) echo "GHCR package privacy could not be established (HTTP $status)" >&2; exit 1 ;;
+            esac
+          }
+          ensure_private
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d)
+          trap 'docker logout ghcr.io >/dev/null 2>&1; rm -r -- "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          python3 scripts/build_candidate.py --system-id "$SYSTEM_ID" --output candidate-output --publish
+          ensure_private
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: candidate-evidence
+          path: candidate-output/
+          if-no-files-found: error
+          retention-days: 30
