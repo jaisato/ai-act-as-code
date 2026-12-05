@@ -43,7 +43,7 @@ that candidate containing:
 The manual GitHub workflow expects this directory under
 `release/evidence/<64-hex-digest>/` on main. Set up the
 `production-promotion` environment with required reviewers and restrict it to
-main before use. This is a private repository. GitHub Free, Pro and Team
+main before use. This repository was private until 2026-12-05. GitHub Free, Pro and Team
 do not provide the required-reviewers protection for private repositories.
 See [GitHub deployment environment availability](https://docs.github.com/en/actions/deployment/targeting-different-environments/managing-environments-for-deployment).
 On a plan without that protection, the independently authorized release operator

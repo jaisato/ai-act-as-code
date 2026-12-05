@@ -1,7 +1,7 @@
 # AI Act as Code
 
 Technical controls, verifiable evidence and human oversight for a synthetic CV
-demonstrator. Private portfolio project; no real applicant data or automated legal
+demonstrator. Portfolio project; no real applicant data or automated legal
 certification. The reusable core connects evidence to the exact system release.
 
 See [the approved plan](docs/plan.md), [phase status](docs/progress.md),
@@ -257,3 +257,7 @@ already in use. The collector publishes no host ports.
 read-back of API, worker and archive metric names from the collector.
 Actual provider costs, sustained-volume limits and remote alert delivery require
 destination validation.
+
+## License
+
+[MIT](LICENSE).
